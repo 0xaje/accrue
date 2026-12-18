@@ -26,11 +26,14 @@ Local dev server, test wallets, every value read back by unsealing through the Z
 - Phone screen (375 px): all 13 pages fit without sideways scrolling.
 - Fixed in this pass: the public feed now lists revenue proofs and their answers; the guided demo said “3 of 2 customers” once a merchant passed the minimum.
 
+## Live deployment
+- Web app live at https://accrue-credit.vercel.app (Vercel Hobby, built from `web/`). The test-wallet route answers 404 there, so no test keys are deployed; the simulator key is a Vercel secret.
+- Live simulator check: a simulated customer paid Tunde's Tailoring from the live site (transaction `0x3500c4f91e4468d6a43dd69086178ee526746d6c9f78d224ab09059a9bd39f9d`, block 149194276). The contract's payment record #4 points to that block; the live receipt page and public feed show it.
+
 ## Still to check
 - Re-open payment history, statement, receipts and the public feed more than 7 hours after the run, to show the history survives RPC log pruning.
 
 ## Next (owner decisions)
-1. Create the GitHub repository and push.
-2. Deploy `web/` to Vercel Hobby; set `SIMULATOR_PRIVATE_KEY` there.
-3. Verify the contract source on BscScan.
-4. Record the video and post the X thread.
+1. Verify the contract source on BscScan.
+2. Record the video and post the X thread.
+3. Submit to the hackathon.

@@ -11,7 +11,7 @@ Accrue is confidential revenue-based financing on **BNB Chain**, built with **Za
 | Contract (BSC testnet) | [`0x2594222d35d2a6366f82df6d0d421976e0b745f0`](https://testnet.bscscan.com/address/0x2594222d35d2a6366f82df6d0d421976e0b745f0) |
 | Deployed by | [`0xa1F8752F6E3d8589eCdf1D726F5f661b4B3db842`](https://testnet.bscscan.com/address/0xa1F8752F6E3d8589eCdf1D726F5f661b4B3db842), a wallet used only for deployment |
 | Token | Zama's official confidential USDC mock, [`cUSDCMock 0xbD87…9E78`](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) (ERC-7984) |
-| Live app | _to be added after the Vercel deployment_ |
+| Live app | [accrue-credit.vercel.app](https://accrue-credit.vercel.app) |
 | Demo video | _to be added_ |
 
 ## The problem
