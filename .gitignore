@@ -1,0 +1,29 @@
+# Secrets — never commit
+wallets/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Dependencies and builds
+node_modules/
+.next/
+out/
+dist/
+build/
+cache/
+coverage/
+
+# Foundry
+broadcast/
+/out/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tsbuildinfo
+next-env.d.ts
+.claude/
