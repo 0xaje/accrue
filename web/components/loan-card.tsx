@@ -146,6 +146,14 @@ export function LoanCard({ loan, offer, role }: { loan: Loan; offer?: Offer; rol
         </p>
       )}
 
+      {role === 'merchant' && loan.status === 'Active' && offer && (
+        <p className={`mt-4 rounded-xl border px-3.5 py-2.5 text-sm ${termOver ? 'border-no/30 bg-paper-2 text-no' : 'border-line bg-paper-2 text-ink-2'}`}>
+          {termOver ? 'The term has ended. ' : `Term ends ${new Date(termEnds * 1000).toLocaleDateString()}. `}
+          Once you owe $0, press <strong>Prove it’s repaid</strong>
+          {termOver ? ' now' : ' before that date'}: after the term, the lender can close any advance that hasn’t been proven repaid as
+          defaulted, even if the money was paid.
+        </p>
+      )}
       {role === 'merchant' && loan.status === 'Active' && (
         <div className="mt-5 grid gap-3 border-t border-line pt-5 sm:grid-cols-[1fr_auto] sm:items-end">
           <Field label="Repay early" prefix="$" type="number" min="0" value={repay} onChange={(e) => setRepay(e.target.value)} hint="Encrypted. Capped at what you owe, so overpaying is impossible." />
@@ -156,7 +164,8 @@ export function LoanCard({ loan, offer, role }: { loan: Loan; offer?: Offer; rol
       )}
       {role === 'lender' && loan.status === 'Active' && offer && (
         <p className="mt-4 text-xs text-muted">
-          Term ends {new Date(termEnds * 1000).toLocaleDateString()}. Per-sale repayments collect in escrow; you claim them once at the end.{' '}
+          Term ends {new Date(termEnds * 1000).toLocaleDateString()}. Per-sale repayments collect in escrow; you claim them once at the end. Mark
+          an advance defaulted only if it is really unpaid: the merchant can still prove repayment until you do.{' '}
           <a className="inline-flex items-center gap-0.5 underline" href={addrUrl(loan.merchant)} target="_blank" rel="noreferrer">
             merchant on BscScan <ExternalLink className="size-3" />
           </a>

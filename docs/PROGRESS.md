@@ -32,6 +32,12 @@ Local dev server, test wallets, every value read back by unsealing through the Z
 
 - Contract source verified on BscScan (Solidity standard JSON input, 0.8.27, optimizer 1 run, via-IR, Cancun, MIT). The compiler input was checked first: its creation code plus the four constructor arguments equals the deployment transaction byte for byte.
 
+## Full review (18 Dec 2026)
+- Contract read line by line: access grants, KMS-checked reveals and transfer-returned amounts are all in place; every one of its 20 actions is reachable from the app. No contract change was needed.
+- Fixed in the app: unsealed figures now also reset when the wallet changes network (rule 7); the payment list unseals and totals exactly the rows it shows and says when older payments are only in the statement; the merchant's loan card tells them to prove repayment before the term ends, and the lender's card says to mark defaults only for unpaid advances (`docs/DECISIONS.md` D20).
+- Documented: the lender's lower bound on revenue (`docs/PRIVACY.md`), the default gap (`docs/SECURITY.md`). SPEC now lists every built feature.
+- Checked in the browser: Tunde's four payments unseal to $135.97 in total; advance #4 ($5 from offer #2) showed the new reminder with the term end (18 Mar 2027); repay early with $6 entered was capped at $5.25; proven repaid; lender claimed $5.25 (balance $1,049.00 → $1,054.25).
+
 ## Still to check
 - Re-open payment history, statement, receipts and the public feed more than 7 hours after the run, to show the history survives RPC log pruning.
 

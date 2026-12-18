@@ -69,4 +69,5 @@ If the lender received 20 % of every sale directly, they could decrypt each repa
 4. **ACL grants are permanent per value.** Revoking an auditor stops access to every revenue figure computed after the revocation, not to figures already shared.
 5. **Division limits.** FHE division and `mulDiv` work on `euint64` with a plaintext divisor. All Accrue ratios are public basis points, so this fits.
 6. **Many proofs narrow the range.** Each revenue proof publishes one bit. A merchant who publishes many thresholds lets anyone narrow down their revenue. Only the merchant can create proofs about themselves, so this is always their choice; the desk lists every proof they issued.
-7. **Regulation.** Lending is regulated almost everywhere. Accrue on testnet is a technology demonstration; production would run through licensed lenders.
+7. **The lender learns a lower bound on revenue.** The lender can decrypt the amount requested and the amount advanced on its own offers. An approved advance of X under a 1× offer tells the lender that 30-day revenue was at least X when it was approved. Lending needs the lender to know what it lent; the revenue figure itself, every sale and every repayment stay sealed.
+8. **Regulation.** Lending is regulated almost everywhere. Accrue on testnet is a technology demonstration; production would run through licensed lenders.

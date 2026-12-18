@@ -61,3 +61,7 @@ The contract is deployed by a wallet that does nothing else (`0xa1F8…b842`). I
 
 ## D19 — A missing ACL grant found in review, fixed and tested
 `requestAdvance` rolled the revenue window forward without granting the contract access to the new rolling-revenue handle. When an old sale expired on the day of a request, every later payment to that merchant reverted and the merchant could not unseal their revenue. Fixed by granting access right after the window moves (project rule 3). The test “a 30-day-old sale drops out” reproduces it: it fails without the fix and passes with it. The same review made every amount follow what a transfer actually returned (project rule 4) and let the merchant read their escrow after the lender's claim.
+
+## D20 — Defaults stay lender-triggered; the merchant is told to prove repayment first
+A full review found that after the term a lender can mark an advance defaulted even when it was fully repaid but never proven repaid, because the contract cannot read the encrypted amount owed without a KMS-proven settlement. Fixing this in the contract (a fresh settlement check before any default) means a redeploy and a new evidence run. For the hackathon build we kept the contract and instead: the merchant's loan card shows the term end and asks them to press “Prove it’s repaid” once they owe $0; the lender's card says to mark defaults only for unpaid advances; `docs/SECURITY.md` lists the gap. The lender gains nothing from a wrong default (the escrow is the same), only the merchant's record suffers.
+

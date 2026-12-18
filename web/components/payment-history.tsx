@@ -10,11 +10,14 @@ import { useBulkUnseal, usePayments } from '@/lib/payments';
 
 import { Badge, Button, Card, Empty, Eyebrow } from './ui';
 
+const SHOWN = 50;
+
 export function PaymentHistory({ merchant }: { merchant: Address }) {
   const payments = usePayments(merchant);
   const { values, unseal, state, error } = useBulkUnseal();
   const list = payments.data ?? [];
-  const opened = list.filter((p) => values[p.amount] !== undefined);
+  const shown = list.slice(0, SHOWN); // newest first
+  const opened = shown.filter((p) => values[p.amount] !== undefined);
   const total = opened.reduce((s, p) => s + values[p.amount], 0n);
 
   return (
@@ -25,7 +28,7 @@ export function PaymentHistory({ merchant }: { merchant: Address }) {
           <p className="mt-1 text-ink-2">Every amount is sealed on-chain. Only you and the customer who paid can open it.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="ghost" onClick={() => unseal(list.map((p) => p.amount))} loading={state === 'working'} disabled={!list.length}>
+          <Button variant="ghost" onClick={() => unseal(shown.map((p) => p.amount))} loading={state === 'working'} disabled={!list.length}>
             <Eye className="size-4" /> Unseal all
           </Button>
           <Link href="/merchant/statement" className="focus-ring inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90">
@@ -36,7 +39,7 @@ export function PaymentHistory({ merchant }: { merchant: Address }) {
       {state === 'error' && <p className="mt-3 text-sm text-no">{explainError(new Error(error))}</p>}
       {opened.length > 0 && (
         <p className="mt-4 text-sm text-ink-2">
-          Unsealed {opened.length} of {list.length} · total <b className="text-ink">{money(total)}</b>
+          Unsealed {opened.length} of {shown.length} · total <b className="text-ink">{money(total)}</b>
         </p>
       )}
       <div className="mt-4 overflow-x-auto">
@@ -56,7 +59,7 @@ export function PaymentHistory({ merchant }: { merchant: Address }) {
               </tr>
             </thead>
             <tbody>
-              {list.slice(0, 50).map((p) => (
+              {shown.map((p) => (
                 <tr key={`${p.merchant}-${p.index}`} className="border-b border-line/60 last:border-0">
                   <td className="py-2.5 pr-3 font-mono text-xs text-muted">{p.index}</td>
                   <td className="py-2.5 pr-3">{p.at ? new Date(p.at * 1000).toLocaleString() : '—'}</td>
@@ -83,6 +86,15 @@ export function PaymentHistory({ merchant }: { merchant: Address }) {
           </table>
         )}
       </div>
+      {list.length > SHOWN && (
+        <p className="mt-3 text-sm text-muted">
+          Showing your newest {SHOWN} of {list.length} payments.{' '}
+          <Link href="/merchant/statement" className="underline">
+            The statement
+          </Link>{' '}
+          lists every payment, month by month.
+        </p>
+      )}
     </Card>
   );
 }

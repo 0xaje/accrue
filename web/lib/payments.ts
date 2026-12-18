@@ -67,17 +67,17 @@ export function usePayments(merchant?: Address) {
   });
 }
 
-/** Unseal many handles with one permit and one relayer request. Resets when the account changes. */
+/** Unseal many handles with one permit and one relayer request. Resets when the account or network changes. */
 export function useBulkUnseal(contract: Address = ACCRUE) {
   const sdk = useZamaSDK();
-  const { address } = useAccount();
+  const { address, chainId } = useAccount();
   const [values, setValues] = useState<Record<string, bigint>>({});
   const [state, setState] = useState<'idle' | 'working' | 'done' | 'error'>('idle');
   const [error, setError] = useState<string>();
   useEffect(() => {
     setValues({});
     setState('idle');
-  }, [address]);
+  }, [address, chainId]);
   const unseal = useCallback(
     async (handles: Hex[]) => {
       const todo = handles.filter((h) => values[h] === undefined);

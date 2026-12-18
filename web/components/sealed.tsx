@@ -36,21 +36,22 @@ export function Sealed({
   who?: string;
 }) {
   const sdk = useZamaSDK();
-  const { address, isConnected } = useAccount();
+  const { address, chainId, isConnected } = useAccount();
   const [state, setState] = useState<'sealed' | 'working' | 'open' | 'refused'>('sealed');
   const [value, setValue] = useState<string>('');
   const [display, setDisplay] = useState<string>('');
   const [error, setError] = useState<string>();
-  const owner = useRef<string | undefined>(address);
+  const viewer = `${address ?? ''}:${chainId ?? ''}`;
+  const owner = useRef<string>(viewer);
 
-  // Never keep a value decrypted for another account or another ciphertext.
+  // Never keep a value decrypted for another account, another network or another ciphertext.
   useEffect(() => {
-    if (owner.current !== address) {
-      owner.current = address;
+    if (owner.current !== viewer) {
+      owner.current = viewer;
       setState('sealed');
       setValue('');
     }
-  }, [address]);
+  }, [viewer]);
   useEffect(() => {
     setState('sealed');
     setValue('');

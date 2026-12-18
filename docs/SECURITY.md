@@ -28,7 +28,8 @@ What Accrue defends against, how, and which test proves it. Every row below has 
 - **No independent audit.** Required before any mainnet deployment.
 - **Metadata is public:** addresses, timing and payer counts (see `docs/PRIVACY.md`).
 - **Many proofs leak a range.** Each revenue proof publishes one bit. A merchant who publishes many thresholds lets anyone narrow down their revenue. It is the merchant's own choice, and the app shows every proof they have issued.
-- **The simulator's rate limit is per server instance**, not global. Fine for a testnet demo; production would not have a simulator.
+- **A repaid but unproven advance can be marked defaulted.** After the term, the lender may close an active advance as defaulted. The contract cannot see an encrypted `owed == 0` without a KMS-proven settlement, so if the merchant never pressed “Prove it’s repaid”, a fully repaid advance can end up labelled defaulted. The lender gains nothing (they receive the same escrow either way), but the merchant's public record is wrong. The merchant desk tells the merchant to prove repayment before the term ends. A production version would require a fresh settlement check before a default.
+- **The simulator's rate limit is per merchant and per server instance**, not global. Someone who registers many merchants could use up its test BNB. Fine for a testnet demo; production would not have a simulator.
 - **Wash trading with real money** is costly but possible; production needs payer reputation and KYC'd payers.
 - **Operator permission** (ERC-7984 `setOperator`) lets Accrue move a user's tokens for one year. Accrue only moves what each function needs, but a bug in Accrue would affect approved balances. An audit and shorter permissions would reduce this.
 
