@@ -1,0 +1,128 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ── Accrue brand tokens ─────────────────────────────────────────────
+   Gold is BNB Chain's (#F0B90B). Ink-on-yellow nods to Zama.
+   "Sealed" surfaces are where ciphertext lives. */
+:root {
+  --paper: #f6f2e8;
+  --paper-2: #efe9db;
+  --card: #fffdf7;
+  --ink: #17150f;
+  --ink-2: #3b372c;
+  --muted: #6d6757;
+  --line: #e2dbc9;
+  --gold: #f0b90b;
+  --gold-ink: #8a6a00;
+  --gold-soft: #fbefc4;
+  --sealed: #16140e;
+  --sealed-ink: #f0b90b;
+  --sealed-dim: #6f6442;
+  --ok: #18794e;
+  --ok-soft: #dcf2e6;
+  --no: #b4321f;
+  --no-soft: #f8e0da;
+  --info: #2a5bd7;
+  --shadow: 0 1px 0 rgba(23, 21, 15, 0.04), 0 10px 30px -12px rgba(23, 21, 15, 0.18);
+}
+
+[data-theme='dark'] {
+  --paper: #0d0c09;
+  --paper-2: #14120d;
+  --card: #17150f;
+  --ink: #f5f0e2;
+  --ink-2: #d9d2bf;
+  --muted: #9c9583;
+  --line: #2b281f;
+  --gold: #f0b90b;
+  --gold-ink: #f6cf4c;
+  --gold-soft: #2c2511;
+  --sealed: #050504;
+  --sealed-ink: #f0b90b;
+  --sealed-dim: #5b5236;
+  --ok: #4cc38a;
+  --ok-soft: #10291c;
+  --no: #f2775f;
+  --no-soft: #33150f;
+  --info: #7ea2ff;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-gold-soft: var(--gold-soft);
+  --color-sealed: var(--sealed);
+  --color-sealed-ink: var(--sealed-ink);
+  --color-sealed-dim: var(--sealed-dim);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-no: var(--no);
+  --color-no-soft: var(--no-soft);
+  --color-info: var(--info);
+  --font-display: var(--font-serif), ui-serif, Georgia, serif;
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
+  --shadow-card: var(--shadow);
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body {
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+}
+::selection {
+  background: var(--gold);
+  color: #17150f;
+}
+
+/* Paper grain — subtle, cheap, no image request */
+.grain {
+  background-image: radial-gradient(rgba(23, 21, 15, 0.05) 1px, transparent 1px);
+  background-size: 3px 3px;
+}
+[data-theme='dark'] .grain {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+}
+
+/* Ciphertext shimmer used by <Sealed/> */
+@keyframes cipher-sweep {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.cipher {
+  background: linear-gradient(90deg, var(--sealed-dim) 0%, var(--sealed-ink) 45%, var(--sealed-dim) 90%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cipher-sweep 4.5s linear infinite;
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--gold) 55%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+.pulse-ring { animation: pulse-ring 1.8s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cipher, .pulse-ring { animation: none; }
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}

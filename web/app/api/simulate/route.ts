@@ -1,0 +1,158 @@
+import { ZamaSDK, memoryStorage } from '@zama-fhe/sdk';
+import { bscTestnet as fheBscTestnet } from '@zama-fhe/sdk/chains';
+import { node } from '@zama-fhe/sdk/node';
+import { createConfig } from '@zama-fhe/sdk/viem';
+import { NextResponse } from 'next/server';
+import {
+  concat,
+  createPublicClient,
+  createWalletClient,
+  isAddress,
+  keccak256,
+  parseEther,
+  toHex,
+  type Address,
+  type Hex,
+  type PrivateKeyAccount,
+} from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+
+import { ACCRUE, RPC_URL, TOKEN, rpcTransport, UNDERLYING, chain as bscTestnet, erc20Abi, tokenAbi } from '@/lib/config';
+import { accrueAbi } from '@/lib/generated';
+
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
+// Simulated customers: three server wallets that pay a merchant random encrypted amounts. Testnet only.
+// Customer 0 is SIMULATOR_PRIVATE_KEY (a server env var, never sent to the browser); customers 1 and 2 are derived
+// from it, so one secret covers all three. They take turns by the merchant's payment count, so a new merchant
+// reaches the "distinct customers" threshold of an offer instead of being paid by the same wallet every time.
+const CUSTOMERS = 3;
+const DAILY_LIMIT = Number(process.env.SIMULATOR_DAILY_LIMIT ?? 25);
+const GAS_FLOOR = parseEther('0.002');
+const GAS_TOP_UP = parseEther('0.004');
+const TOP_UP = 1_000_000_000n; // $1,000 of test USDC when a customer runs low
+
+const recent = new Map<string, number[]>(); // per-instance rate limit: merchant -> timestamps
+const publicClient = createPublicClient({ chain: bscTestnet, transport: rpcTransport() });
+
+type Customer = { account: PrivateKeyAccount; sdk: ZamaSDK; balance?: bigint; operator?: boolean };
+let pool: Customer[] | undefined; // reused while the server instance stays warm: no WASM reload, no repeat decrypts
+
+function customers(key: Hex): Customer[] {
+  if (pool) return pool;
+  pool = Array.from({ length: CUSTOMERS }, (_, i) => {
+    const account = privateKeyToAccount(i === 0 ? key : keccak256(concat([key, toHex(`accrue-customer-${i}`)])));
+    const walletClient = createWalletClient({ account, chain: bscTestnet, transport: rpcTransport() });
+    const sdk = new ZamaSDK(
+      createConfig({
+        chains: [{ ...fheBscTestnet, network: RPC_URL }],
+        publicClient,
+        walletClient,
+        storage: memoryStorage,
+        relayers: { [fheBscTestnet.id]: node() },
+      }),
+    );
+    return { account, sdk };
+  });
+  return pool;
+}
+
+function limited(key: string) {
+  const now = Date.now();
+  const list = (recent.get(key) ?? []).filter((t) => now - t < 86_400_000);
+  if (list.length >= DAILY_LIMIT || (list.length && now - list[list.length - 1] < 20_000)) return true;
+  recent.set(key, [...list, now]);
+  return false;
+}
+
+/** Wait for a transaction, but never longer than 40 s, so the request ends inside the 60 s function limit. */
+async function mined(hash: Hex) {
+  try {
+    return await publicClient.waitForTransactionReceipt({ hash, timeout: 40_000 });
+  } catch {
+    throw new Error(`BSC testnet has not mined ${hash.slice(0, 10)}… yet. Try again in a minute.`);
+  }
+}
+
+async function write(account: PrivateKeyAccount, address: Address, abi: readonly unknown[], functionName: string, args: readonly unknown[]) {
+  const walletClient = createWalletClient({ account, chain: bscTestnet, transport: rpcTransport() });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const hash = await walletClient.writeContract({ address, abi: abi as any, functionName, args } as any);
+  const r = await mined(hash);
+  if (r.status !== 'success') throw new Error(`${functionName} reverted`);
+  return hash;
+}
+
+export async function POST(req: Request) {
+  const key = process.env.SIMULATOR_PRIVATE_KEY as Hex | undefined;
+  if (!key) return NextResponse.json({ error: 'The customer simulator is not configured on this deployment.' }, { status: 503 });
+  const body = await req.json().catch(() => ({}));
+  const merchant = body?.merchant as string;
+  if (!isAddress(merchant)) return NextResponse.json({ error: 'Invalid merchant address.' }, { status: 400 });
+  if (limited(merchant.toLowerCase())) return NextResponse.json({ error: 'Slow down — one simulated customer every 20 seconds, 25 a day.' }, { status: 429 });
+
+  const all = customers(key);
+  if (all.some((c) => c.account.address.toLowerCase() === merchant.toLowerCase()))
+    return NextResponse.json({ error: 'A simulated customer cannot pay itself.' }, { status: 400 });
+  const started = Date.now();
+
+  try {
+    const info = await publicClient.readContract({ address: ACCRUE, abi: accrueAbi, functionName: 'merchantInfo', args: [merchant as Address] });
+    if (!info[0]) return NextResponse.json({ error: 'That address is not a registered merchant.' }, { status: 400 });
+    const turn = Number(info[3]) % CUSTOMERS; // paymentCount decides whose turn it is
+    const c = all[turn];
+    const funder = all[0].account;
+
+    // Gas: customer 0 tops up the others with a little test BNB.
+    if (turn !== 0) {
+      const gas = await publicClient.getBalance({ address: c.account.address });
+      if (gas < GAS_FLOOR) {
+        const w = createWalletClient({ account: funder, chain: bscTestnet, transport: rpcTransport() });
+        await mined(await w.sendTransaction({ to: c.account.address, value: GAS_TOP_UP }));
+      }
+    }
+
+    const amount = BigInt(5 + Math.floor(Math.random() * 76)) * 1_000_000n + BigInt(Math.floor(Math.random() * 100)) * 10_000n;
+
+    // Balance: decrypted once per warm instance (for this customer only), then tracked locally.
+    if (c.balance === undefined) {
+      const h = (await publicClient.readContract({ address: TOKEN, abi: tokenAbi, functionName: 'confidentialBalanceOf', args: [c.account.address] })) as Hex;
+      c.balance = 0n;
+      if (h !== `0x${'0'.repeat(64)}`) {
+        const out = (await c.sdk.decryption.decryptValues([{ encryptedValue: h, contractAddress: TOKEN }])) as Record<string, bigint>;
+        c.balance = BigInt(out[h] ?? out[h.toLowerCase() as Hex] ?? 0n);
+      }
+    }
+    if (!c.operator) {
+      c.operator = await publicClient.readContract({ address: TOKEN, abi: tokenAbi, functionName: 'isOperator', args: [c.account.address, ACCRUE] });
+      if (!c.operator) {
+        await write(c.account, TOKEN, tokenAbi, 'setOperator', [ACCRUE, Math.floor(Date.now() / 1000) + 365 * 86_400]);
+        c.operator = true;
+      }
+    }
+    const jobs: Promise<unknown>[] = [];
+    if (c.balance < amount) {
+      jobs.push(
+        (async () => {
+          await write(c.account, UNDERLYING, erc20Abi, 'mint', [c.account.address, TOP_UP]);
+          const { txHash } = await c.sdk.createWrappedToken(TOKEN).shield(TOP_UP);
+          await mined(txHash);
+          c.balance! += TOP_UP;
+        })(),
+      );
+    }
+    // Encrypt while any top-up is mining.
+    const encrypted = c.sdk.encrypt({ values: [{ value: amount, type: 'euint64' }], contractAddress: ACCRUE, userAddress: c.account.address });
+    const [{ encryptedValues, inputProof }] = await Promise.all([encrypted, ...jobs]);
+    const handle = typeof encryptedValues[0] === 'string' ? encryptedValues[0] : toHex(encryptedValues[0] as unknown as Uint8Array);
+    const proof = typeof inputProof === 'string' ? inputProof : toHex(inputProof as unknown as Uint8Array);
+    const hash = await write(c.account, ACCRUE, accrueAbi, 'pay', [merchant, handle, proof]);
+    c.balance -= amount;
+    // The amount is deliberately not returned: the merchant unseals it like any other payment.
+    return NextResponse.json({ ok: true, hash, payer: c.account.address, customer: turn + 1, simulated: true, ms: Date.now() - started });
+  } catch (e) {
+    for (const c of all) c.balance = undefined; // re-read balances next time
+    return NextResponse.json({ error: (e as Error).message.split('\n')[0].slice(0, 200) }, { status: 500 });
+  }
+}
