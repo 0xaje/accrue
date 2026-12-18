@@ -1,0 +1,36 @@
+# Progress
+
+## Done and verified
+- `contracts/Accrue.sol`: payments, rolling 30-day revenue, auditors, offers, encrypted underwriting, KMS-verified decisions, auto-repayment split, escrow, milestones, settlement, default, claim, revenue proofs (selective disclosure), and on-chain payment records and activity index. 19,160 bytes deployed.
+- 34 contract tests pass on the Zama FHEVM mock (lifecycle, attacks, revenue proofs, payment records, rule 4 accounting, and the expiring-sales access fix in `docs/DECISIONS.md` D19).
+- Deployed to BSC testnet at `0x2594222d35d2a6366f82df6d0d421976e0b745f0` by the dedicated deployment wallet `0xa1F8752F6E3d8589eCdf1D726F5f661b4B3db842` (block 149176148), using Zama's cUSDCMock. The deployed code matches the build except the constructor settings, which were read back from the chain.
+- Full lifecycle run with the real Zama relayer and KMS: 52 steps, 31 transactions, exit 0 (`deployments/bsc-testnet-e2e.json`). Every wallet's confidential balance was unsealed at the start and the end; the changes match exactly (merchant +$1,468, lender +$432, customer A +$700, customer B +$800). Payment records #1 ($300) and #2 ($200) were read back from the contract.
+- Gas measured per function from those transactions: `docs/GAS.md`.
+- Web app: landing, guided demo, merchant desk (payment history, statement, receipts, revenue proofs, QR counter card, cash-out), checkout, lender desk, auditor view, public view with live lenses, proof pages, attack lab, planner, evidence, activity log. “Who can see this” under every sealed value. History, statements, receipts and the public feed read the contract's own records, so they do not depend on how long an RPC keeps event logs.
+
+## Browser click-through on BSC testnet (18 Dec 2026)
+Local dev server, test wallets, every value read back by unsealing through the Zama KMS:
+- Ada's Bakery (from the testnet run): “Unseal all” shows $1,000 + $200 + $300 = $1,500.00. The statement totals $1,500.00 with three transaction links. Receipts open both by payment number (`/receipt/0x850c…-1`) and by transaction hash; both unseal to $300.00. An unknown hash says no payment matches.
+- Public feed: the full history back to “Ada's Bakery registered”, including both revenue proofs (≥ $400 yes, ≥ $5,000 no).
+- New merchant “Tunde's Tailoring” (demo-merchant wallet, never used before): got $100 test dollars and allowed Accrue from the guided demo, registered, two simulated customers paid $10.90 and $18.35, revenue unsealed $29.25.
+- Revenue proof #3 (≥ $20) verified “yes”; the public proof page shows it.
+- Lender published offer #2 “Starter capital” (1×, cap $100, 20 %, 5 % fee, ≥ $10, 2 customers) and funded $60; liquidity unsealed $60.00.
+- Advance #3: requested $20 from offer #2, decision revealed, received $20.00, owes $21.00.
+- A $50.46 sale moved $10.09 to escrow; still owed $10.91.
+- Repay early with $11 entered: capped at what was owed. Still owed $0.00, escrow exactly $21.00.
+- “Prove it's repaid”: advance #3 marked Repaid.
+- Lender claim: confidential balance $1,049.00 ($1,088 after the run − $60 funded + $21 claimed). After the claim the merchant can still open the escrow ($0.00).
+- Auditor: reads Ada's Bakery revenue ($1,500.00) where granted; Tunde's Tailoring is refused by the Zama access list.
+- Attack lab as a stranger, all six blocked: (1) unsealing a competitor's revenue is refused; (2) replaying a real payment is rejected; (3) self-payment and (4) an advance from an unregistered wallet are refused; (5) a forged “approved” for advance #3 is rejected by Zama's on-chain verifier; (6) unsealing a repayment escrow is refused.
+- Cash-out: Ada's Bakery cashed out $5. Confidential balance $4,569.98 → $4,564.98; public test USDC $5.00 → $10.00, both read back from the chain after a reload.
+- Phone screen (375 px): all 13 pages fit without sideways scrolling.
+- Fixed in this pass: the public feed now lists revenue proofs and their answers; the guided demo said “3 of 2 customers” once a merchant passed the minimum.
+
+## Still to check
+- Re-open payment history, statement, receipts and the public feed more than 7 hours after the run, to show the history survives RPC log pruning.
+
+## Next (owner decisions)
+1. Create the GitHub repository and push.
+2. Deploy `web/` to Vercel Hobby; set `SIMULATOR_PRIVATE_KEY` there.
+3. Verify the contract source on BscScan.
+4. Record the video and post the X thread.
