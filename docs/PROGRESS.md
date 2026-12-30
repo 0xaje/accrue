@@ -1,5 +1,7 @@
 # Verified financing work
 
+Second-day runner prepared. From contracts run `node scripts/second-day.mjs` for the read-only UTC check. Use `--execute` with the original test wallet file in ACCRUE_WALLETS_FILE and the pinned ACCRUE_EXPECTED_ADDRESS only after the next UTC day. This uses the first simulator for a $50 sale and $270 repayment against a $50 test advance. Keep the ignored private-orders journal on the same machine until reconciliation. A pending hash is checked again on resume and never automatically rebroadcast. Inspect an abandoned lock, stale grant, reverted transaction or uncertain hash against chain state before recovery. Never delete the journal to start over. Publish only the completed verified-second-day.json after independent receipt checks.
+
 The Public pilot checks workflow runs twice daily at 03:23 and 15:23 UTC. It reads the original pilot deployment, 17 historical receipts and the live verified, sandbox and judge pages without a signer. Run `node scripts/check-pilot.mjs` from contracts to reproduce. Provider rotation or retiring an evidence page requires an intentional update to this check. Keep second-day evidence separate from the original run.
 
 Added VerifiedAccrue, VerifiedLedger, a separate test-mode provider adapter, sandbox, stress forecast, deployment tooling and isolated console. The original deployment and replay remain v2. See [pilot operations](PROCESSOR.md) and [field protocol](FIELD-TRIAL.md). A real provider session, independent review, field observations and physical device tests remain open.

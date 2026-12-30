@@ -19,7 +19,8 @@ jobs:
           npm run build:ts
           npm run lint:ts
           node --check scripts/testnet-e2e.mjs
-          node --test scripts/provider.test.mjs
+          node --test scripts/provider.test.mjs scripts/pilot-journal.test.mjs
+          node --check scripts/second-day.mjs
           node --check scripts/verified-run.mjs
           node scripts/deploy-verified.mjs --check
       - name: Web
