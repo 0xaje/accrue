@@ -3,7 +3,7 @@
 // read from ../../wallets/testnet-wallets.json (git-ignored). Keys are never printed or written.
 // Results (tx hashes and decrypted values seen by each role) go to ../../deployments/bsc-testnet-e2e.json.
 //
-// Usage: node scripts/testnet-e2e.mjs
+// Set ACCRUE_EXPECTED_ADDRESS to the fresh deployment before running node scripts/testnet-e2e.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 import { ZamaSDK, memoryStorage } from '@zama-fhe/sdk';
@@ -33,7 +33,7 @@ const bscTestnet = {
 const RPC = process.env.BSC_TESTNET_RPC_URL ?? 'https://bsc-testnet-rpc.publicnode.com';
 const root = (p) => new URL(`../../${p}`, import.meta.url);
 const deployment = JSON.parse(readFileSync(root('deployments/bsc-testnet.json'), 'utf8'));
-const wallets = JSON.parse(readFileSync(root('wallets/testnet-wallets.json'), 'utf8')).wallets;
+const wallets = JSON.parse(readFileSync(process.env.ACCRUE_WALLETS_FILE || root('wallets/testnet-wallets.json'), 'utf8')).wallets;
 const ACCRUE = deployment.accrue;
 const TOKEN = deployment.token;
 const UNDERLYING = deployment.underlying;
@@ -158,8 +158,10 @@ const customerA = role('simulator', 'customer A');
 const customerB = simulatedCustomer(1, 'customer B');
 const auditor = role('auditor');
 const stranger = role('stranger');
+if (deployment.accrue.toLowerCase() !== process.env.ACCRUE_EXPECTED_ADDRESS?.toLowerCase()) throw new Error('Set ACCRUE_EXPECTED_ADDRESS to the new testnet contract');
 if (await publicClient.getChainId() !== 97 || deployment.version !== 2 || deployment.chainId !== 97 || await read('VERSION') !== 2n) throw new Error('Requires Accrue v2 on BSC testnet');
 
+if ((await read('merchantInfo', [merchant.address]))[0]) throw new Error('Merchant already registered. Inspect prior evidence before starting a new run.');
 console.log('Accrue', ACCRUE, 'on BSC testnet');
 
 // Confidential balances at the start, so every change below is measured from this run alone.
@@ -173,7 +175,7 @@ const people = { merchant, lender, customerA, customerB };
 const opening = {};
 for (const [k, who] of Object.entries(people)) {
   opening[k] = await balanceOf(who);
-  record(`${who.name}: opening cUSDCMock balance (decrypted by the wallet itself)`, { value: fmt(opening[k]), address: who.address });
+  record(k + ': opening balance checked privately');
 }
 
 // 1. Merchant onboarding
@@ -340,7 +342,7 @@ async function finish(loanId) {
     const closing = await balanceOf(who);
     const change = closing - opening[k];
     if (change !== expected[k]) throw new Error(`${who.name}: balance changed by ${fmt(change)}, expected ${fmt(expected[k])}`);
-    record(`${who.name}: balance change in this run ${change >= 0n ? '+' : '−'}${fmt(change >= 0n ? change : -change)} (opening ${fmt(opening[k])} → closing ${fmt(closing)}), as expected`);
+    record(`${who.name}: balance change in this run ${change >= 0n ? '+' : '−'}${fmt(change >= 0n ? change : -change)}, as expected`);
   }
   const payments = await read('paymentsOf', [merchant.address, 1n, 10n]);
   record(`contract holds ${payments.length} payment records for the merchant and ${await read('activityCount')} activity blocks`);

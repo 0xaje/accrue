@@ -1,6 +1,6 @@
 # V2 deployment boundary
 
-The v2 release candidate requires a fresh BSC testnet deployment. Its web client requests one hour of operator access and offers revocation. Only the release checklist describes v2. Validate production availability independently before making any mainnet plans.
+V2 is deployed on BSC testnet. See the [deployment record](../deployments/bsc-testnet.json). Its web client requests one hour of operator access and offers revocation. Only the release checklist describes v2. Validate production availability independently before making any mainnet plans.
 
 ## Archived v1 roadmap
 

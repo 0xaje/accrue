@@ -17,8 +17,16 @@ test('eligibility limit does not imply affordable repayment',()=>{
 test('cap, invalid terms and zero sales',()=>{
   for(const args of [[0,1,1,20,8,1000,90],[20,400,1,20,8,100,90],[50,10,1,0,8,100,90],[50,10,1,20,8,100,0]]) assert.equal(estimate(...args).approved,false);
 });
-test('every recorded stage links to a real archived transaction reference',()=>{
-  const run=JSON.parse(readFileSync(new URL('../lib/replay-v1.json', import.meta.url)));
+test('every recorded stage links to a recorded v2 transaction',()=>{
+  const run=JSON.parse(readFileSync(new URL('../../deployments/bsc-testnet-e2e.json', import.meta.url)));
+  const deployment=JSON.parse(readFileSync(new URL('../../deployments/bsc-testnet.json', import.meta.url)));
+  assert.equal(deployment.version,2);
+  assert.equal(run.chainId,97);
+  assert.equal(run.accrue,deployment.accrue);
+  assert.equal(run.deploymentTx,deployment.deploymentTx);
+  assert.ok(Date.parse(run.finishedAt)>Date.parse(run.startedAt));
+  assert.equal(run.steps.find(s=>s.step==='final loan status (public)')?.value,'Repaid');
+  assert.equal(run.steps.filter(s=>s.step==='Lender denied access to changing debt').length,2);
   const judge=readFileSync(new URL('../app/judge/page.tsx',import.meta.url),'utf8');
   const refs=[...judge.matchAll(/tx: '([^']+)'/g)];
   assert.equal(refs.length,6);

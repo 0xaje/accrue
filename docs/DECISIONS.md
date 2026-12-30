@@ -5,7 +5,7 @@
 - Resolve maturity with the signed, current zero-debt comparison. Every mutation clears the stored comparison. Use one floor on the remaining fraction for exact milestone tests.
 - Give auditors a separate rolling snapshot. The mock reproduced handle aliasing when accumulated values had identical inputs. The dedicated output prevents sharing the lifetime accumulator.
 - Carry undelivered merchant proceeds and residual claims as encrypted recipient credits. Settlement is final even when a delivery retry remains.
-- Preserve v1 evidence and prevent writes to v1 through this client. The next release requires a new testnet address and fresh measurement.
+- Preserve v1 evidence and prevent writes to v1 through this client. Reuse the original funded testnet signer to deploy a separate v2 contract. Pin the runner to an explicit deployment address and publish only balance changes for this run.
 
 ## Historical v1 decisions · superseded where they conflict with v2
 

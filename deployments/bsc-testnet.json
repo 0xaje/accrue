@@ -1,15 +1,16 @@
 {
+  "version": 2,
   "network": "bscTestnet",
   "chainId": 97,
-  "accrue": "0x2594222d35d2a6366f82df6d0d421976e0b745f0",
+  "accrue": "0x5ec478c8651697d3655ce57f2a548d8a959c788a",
   "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
   "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
   "dayLength": 86400,
   "windowDays": 30,
   "applicationCooldown": 600,
   "deployer": "0xa1F8752F6E3d8589eCdf1D726F5f661b4B3db842",
-  "deploymentTx": "0x0454bc2ef0c7c4d3fc1c58d632e9484724cbdc655a54e256f6a2515fcfed0a51",
-  "deployedAtBlock": 149176148,
-  "deploymentGasUsed": 4304160,
-  "deployedBytecodeBytes": 19160
+  "deploymentTx": "0x99c5e1ec445f0726423f36dc4b5aadd83b9d24f173d4e3e09ebc96a0d02df9b4",
+  "deployedAtBlock": 151400255,
+  "deploymentGasUsed": 4614996,
+  "deployedBytecodeBytes": 20598
 }

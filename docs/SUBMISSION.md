@@ -23,11 +23,11 @@ Record only after verifying the v2 release. Keep the chain and version visible. 
 
 1. Ada needs working capital for flour. A lender wants proof of sales. Competitors would love her daily numbers too. We built Accrue for the BNB Privacy Hackathon to separate the decision from the ledger. @zama @BNBCHAIN
 2. Encrypted checkout payments update a private 30-day total. A merchant can publish a signed threshold answer or request financing. Public observers can see addresses, timing and decisions.
-3. Our original BSC testnet run included a rejection, a $400 advance and a $432 settlement. A later sale paid $200 automatically. The merchant paid the remaining $232 early.
-4. Reviewing the first version taught us that a changing debt balance can reveal sales. Our v2 code keeps that balance merchant-only and makes auditor grants single snapshots. Local tests also cover a full payoff from sales.
+3. On BSC testnet, Accrue v2 declined a $900 request against $500 in sales. It approved $400 after the cooldown. Two later sales paid the entire $432 due at 20% per checkout.
+4. Reviewing the first version taught us that a changing debt balance can reveal sales. Our v2 code keeps that balance merchant-only and makes auditor grants single snapshots. The lender was denied access to changing debt both before and after the first repayment.
 5. We built a repayment planner because eligibility alone does not tell a merchant whether sales can cover a loan on time. This is a mock-token demonstration. Try the replay and inspect the evidence. #ZamaDeveloperProgram
 
-Add the verified release, code and video URLs before publication. Update the deployment wording only after a successful v2 testnet run.
+Add the verified release, code and video URLs before publication.
 
 ## Field validation
 

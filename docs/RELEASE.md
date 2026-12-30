@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-This branch is a testnet release candidate. The existing address is immutable v1. The app blocks v1 writes, including the simulator. Prior loans and grants remain on the earlier contract. Keep a separate path to the original client for outstanding v1 operations and do not remove it until historical positions have been reconciled.
+V2 runs on [BSC testnet](https://testnet.bscscan.com/address/0x5ec478c8651697d3655ce57f2a548d8a959c788a). [Sourcify](https://sourcify.dev/server/v2/contract/97/0x5ec478c8651697d3655ce57f2a548d8a959c788a) matched creation and runtime bytecode. The previous address is immutable v1. The app blocks v1 writes, including the simulator. Prior loans and grants remain on the earlier contract. Keep a separate path to the original client for outstanding v1 operations and do not remove it until historical positions have been reconciled.
 
 ## Reproduce locally
 
@@ -12,14 +12,14 @@ For the browser check, install playwright-core 1.66.1 in the web package without
 
 ## Fresh BSC testnet run
 
-1. Archive the current deployment and evidence files first. Use a clean wallet set dedicated to testnet and only mock assets. The ignored wallets/testnet-wallets.json supplies roles deployer, merchant, lender, simulator, stranger and auditor. Use separate wallets. Gas is also needed by the second derived customer. Inspect the runner for the derivation and fund the public addresses only. Never post or commit the wallet file.
+1. Archive the current deployment and evidence files first. Reuse dedicated testnet wallets with mock assets. The runner accepts ACCRUE_WALLETS_FILE for a wallet file outside the checkout. The ignored wallets/testnet-wallets.json supplies roles deployer, merchant, lender, simulator, stranger and auditor. Use separate wallets. Gas is also needed by the second derived customer. Inspect the runner for the derivation and fund the public addresses only. Never post or commit the wallet file.
 2. In contracts, run npm run deploy:bsc with ACCRUE_DEPLOYER set to the dedicated deployment address. Alternatively, after the local checks, run node scripts/deploy.mjs with BSC_TESTNET_PRIVATE_KEY supplied by a local secret manager. The script refuses chains other than 97. It deploys the open demo contract. Save the compiler input and verify the source on testnet BscScan.
 3. Confirm VERSION() returns 2, token and constructor values match the deployment record and runtime size is below the chain limit. Check timestamps against a live block. Do not send users to this version until you have confirmed the proof and settlement paths.
-4. In contracts run node scripts/testnet-e2e.mjs. Use a new deployment and unused merchant. Keep the simulator offline during the run. Budget for a 600-second cooldown. The runner checks signed decisions, access denials, payouts and closing wallet deltas, then seeds the Starter capital offer. A failure can leave actual testnet state. Inspect receipts before retrying.
+4. Set ACCRUE_EXPECTED_ADDRESS to the freshly deployed address and run node scripts/testnet-e2e.mjs in contracts. Use a new deployment with empty state. Never replay this script against the recorded v2 address. Keep the simulator offline during the run. Budget for a 600-second cooldown. The runner checks signed decisions, access denials, payouts and closing wallet deltas, then seeds the Starter capital offer. A failure can leave actual testnet state. Inspect receipts before retrying.
 5. Run node scripts/gas-report.mjs and update GAS.md with the resulting v2 measurements. In web, run npm run abi, npm test, npm run typecheck and npm run build. The v1 replay stays in lib/replay-v1.json. Check that the generated deployment and new evidence identify the same v2 address. Remove stale address overrides.
 6. Confirm the updated merchant can unseal $500, while a stranger and lender get an entitlement denial. Grant the auditor one snapshot. Test a later sale, a wallet switch during unsealing and revocation. Confirm the auditor cannot open current totals. Check that an unaffordable checkout displays zero on the authorized receipt.
 7. Using test dollars, request $5 from Starter capital after two successful simulator payments. Reveal the approval, route a third sale, verify settlement and have the lender collect. Never count a rejected or pending request as completed. Repeat on a phone and a fresh desktop profile.
-8. Measure time to first payment, encryption, mining, proof reveal and claim. Log failures, retries and number of signatures. Publish trial counts and median times after at least five sessions. No live v2 latencies have been measured in this workspace.
+8. Measure time to first payment, encryption, mining, proof reveal and claim. Log failures, retries and number of signatures. Publish trial counts and median times after at least five sessions. The scripted run includes the cooldown and does not measure interactive user latency.
 
 ## Pilot boundary
 

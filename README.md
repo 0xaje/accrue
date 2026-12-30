@@ -8,9 +8,9 @@ BNB Privacy Hackathon · Zama · testnet only · no real funds
 
 ## Start here
 
-- **V2 release candidate** — run locally and open [/judge](http://localhost:3000/judge) for a wallet-free replay. [/planner](http://localhost:3000/planner) compares borrowing capacity and projected payoff. [/demo](http://localhost:3000/demo) is the interactive walkthrough after a v2 deployment.
-- **Published v1** — [website](https://accrue-credit.vercel.app) · [recorded transactions](https://accrue-credit.vercel.app/evidence) · [BscScan](https://testnet.bscscan.com/address/0x2594222d35d2a6366f82df6d0d421976e0b745f0#code). V1 permitted lenders to decrypt changing debt, which could reveal individual sales. A new deployment is required for v2 permissions. The v2 client treats the old address as read-only.
-- **Release status** — [deployment checklist](docs/RELEASE.md) · [privacy matrix](docs/PRIVACY.md) · [submission drafts](docs/SUBMISSION.md). No v2 testnet run, published video or X thread is claimed here.
+- **[V2 on BSC testnet](https://testnet.bscscan.com/address/0x5ec478c8651697d3655ce57f2a548d8a959c788a)** — run locally and open [/judge](http://localhost:3000/judge) for a wallet-free replay. [/planner](http://localhost:3000/planner) compares borrowing capacity and projected payoff. [/demo](http://localhost:3000/demo) is the interactive walkthrough for connected wallets.
+- **Published v1** — [website](https://accrue-credit.vercel.app) · [recorded transactions](https://accrue-credit.vercel.app/evidence) · [BscScan](https://testnet.bscscan.com/address/0x2594222d35d2a6366f82df6d0d421976e0b745f0#code). V1 permitted lenders to decrypt changing debt, which could reveal individual sales. The v2 client treats the old address as read-only.
+- **Release status** — [deployment checklist](docs/RELEASE.md) · [privacy matrix](docs/PRIVACY.md) · [submission drafts](docs/SUBMISSION.md). [Sourcify verification](https://sourcify.dev/server/v2/contract/97/0x5ec478c8651697d3655ce57f2a548d8a959c788a) matches creation and runtime bytecode.
 
 ## What the contract computes
 
@@ -24,6 +24,7 @@ BNB Privacy Hackathon · Zama · testnet only · no real funds
 | Version | What was demonstrated | Where to check |
 |---|---|---|
 | v1 · BSC testnet | $500 sales, $900 rejection, $400 advance, $200 automatically collected and $232 repaid early | [Archived run](web/lib/replay-v1.json) |
+| v2 · BSC testnet | $900 denied, $400 approved, $432 repaid from two sales and collected. Lender denied access to changing debt before and after the first repayment. | [33 transactions](deployments/bsc-testnet-e2e.json) · [Gas](docs/GAS.md) |
 | v2 · local mock | $400 principal, 8% fee, $2,160 of later sales, $432 paid entirely from sales and $1,728 retained | [Hardhat tests](contracts/test/Accrue.ts) |
 
 The sample amounts are voluntarily disclosed test figures. All accounts, timing, offer terms and activity counts are public. See [limitations](docs/SECURITY.md) before interpreting the results.

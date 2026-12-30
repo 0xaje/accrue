@@ -17,7 +17,7 @@ export default function EvidencePage() {
       <H1 className="mt-3">One documented loan cycle.</H1>
       <p className="mt-4 text-lg text-ink-2">
         This log was written by <code className="font-mono text-sm">contracts/scripts/testnet-e2e.mjs</code> as it ran: real wallets, real Zama
-        encryption and KMS decryption, real transactions. Values are what each role saw when it unsealed. Refusals are the KMS’s own words.
+        encryption and KMS decryption, real transactions. The participants disclosed these test amounts. The log includes access checks and excerpts from refusal messages.
       </p>
       <div className="mt-6 flex flex-wrap gap-2">
         <Badge tone="gold">{txs} transactions</Badge>
@@ -32,7 +32,7 @@ export default function EvidencePage() {
       <Card className="mt-8 p-0 sm:p-0">
         <ol className="divide-y divide-line">
           {steps.map((s, i) => {
-            const refused = /refused|not entitled/i.test(s.step + (s.value ?? ''));
+            const refused = /refused|denied|not entitled/i.test(s.step + (s.value ?? ''));
             const attack = /attack/i.test(s.step);
             return (
               <li key={i} className="grid grid-cols-[2rem_1fr] gap-3 px-5 py-4">

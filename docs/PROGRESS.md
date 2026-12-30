@@ -1,6 +1,6 @@
 # V2 progress · 30 December 2026
 
-Local release candidate. Contract changes, standalone invoice pilot, receipt verification, scoped snapshots, repayment planner, replay, UI checks and deployment runner are implemented. See RELEASE.md for testnet and partner work. Wallets, publication credentials and new deployment evidence are not included.
+Deployed v2 on BSC testnet using the original deployer. Sourcify matched creation and runtime bytecode. A second RPC confirmed the deployment and 33 successful transactions in the [run](../deployments/bsc-testnet-e2e.json). Loan #1 was rejected. Two sales repaid loan #2 in full, the lender collected $432 in mock tokens and four wallet deltas matched. The lender could read funded principal and could not decrypt changing debt. Starter capital was seeded with $300 in mock tokens. The v2 replay uses this run. The invoice pilot remains local. See RELEASE.md for wallet UI and field checks.
 
 ## Archived v1 progress
 

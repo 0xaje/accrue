@@ -1,97 +1,89 @@
 {
   "network": "bscTestnet",
   "chainId": 97,
-  "accrue": "0x2594222d35d2a6366f82df6d0d421976e0b745f0",
+  "accrue": "0x5ec478c8651697d3655ce57f2a548d8a959c788a",
   "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
   "deployer": "0xa1F8752F6E3d8589eCdf1D726F5f661b4B3db842",
-  "deploymentTx": "0x0454bc2ef0c7c4d3fc1c58d632e9484724cbdc655a54e256f6a2515fcfed0a51",
-  "startedAt": "2026-12-18T10:18:21.730Z",
+  "deploymentTx": "0x99c5e1ec445f0726423f36dc4b5aadd83b9d24f173d4e3e09ebc96a0d02df9b4",
+  "startedAt": "2026-12-30T00:49:44.390Z",
   "steps": [
     {
-      "step": "merchant: opening cUSDCMock balance (decrypted by the wallet itself)",
-      "value": "$3101.98",
-      "address": "0x850cD6E5ee9E977C47d96A1fe2520A125b9Ce8dC"
+      "step": "merchant: opening balance checked privately"
     },
     {
-      "step": "lender: opening cUSDCMock balance (decrypted by the wallet itself)",
-      "value": "$656.00",
-      "address": "0xc837Ce0Eb8a058c5739C990687F21F414F4497b9"
+      "step": "lender: opening balance checked privately"
     },
     {
-      "step": "customer A: opening cUSDCMock balance (decrypted by the wallet itself)",
-      "value": "$1260.22",
-      "address": "0xD7aae2e9a48BbfCf70D901EB64928FC0090370F0"
+      "step": "customerA: opening balance checked privately"
     },
     {
-      "step": "customer B: opening cUSDCMock balance (decrypted by the wallet itself)",
-      "value": "$874.78",
-      "address": "0x7f823a168901A6d3F01367e00F840d1B6AB2f16D"
+      "step": "customerB: opening balance checked privately"
     },
     {
       "step": "merchant: register \"Ada's Bakery\"",
-      "tx": "0x31e84d11746dbc4adb85a3b0a980354006f6a3a53f440f6373840cc781588c66"
+      "tx": "0xda3e842006a45b7dd2cb3eaec459f1e19e489ad5f703820f09b5767bf49e8cc5"
     },
     {
       "step": "merchant: authorise Accrue as cUSDCMock operator",
-      "tx": "0x0f1262652749453ac3743257dee727aeb82cd35de760e02a28e9f62cd59c1409"
+      "tx": "0xc0101d110b07817d802ba8b253046b912cc4497736144ba0553c99b81e3607c1"
     },
     {
       "step": "customer A: mint $2000.00 USDCMock (public test faucet)",
-      "tx": "0x38c486ad1cb1a86967b6a9e0cf532764a8ea05ff582ccdcbd1d819b52d402eb9"
+      "tx": "0x8982236143fead8eab5edaf117e9a372cf4aadb4cd7cfcfacf273f5675989782"
     },
     {
       "step": "customer A: shield $2000.00 into cUSDCMock (amount now hidden)",
-      "tx": "0xb13ee7b24269e0b0d638bef2b06e114cb941f9da5148ec5dca45cc2cb3f72bf4"
+      "tx": "0x5e161ca63d88b32c58035e43f5fde5f982199570f7182eb4017b0fda66277f94"
     },
     {
       "step": "customer A: authorise Accrue as cUSDCMock operator",
-      "tx": "0x9e032628316dfe8de052e19fef3113dcfac5d079fd1718218920329e7f59cfb0"
+      "tx": "0xabbf81166ed17d6a75e399fe70544c50a1a0898234d8343ee69959b37f6c3dd4"
     },
     {
-      "step": "customer B: mint $1000.00 USDCMock (public test faucet)",
-      "tx": "0x63efa96d130425c91864865ed115fa44a1084d9038147efd469d6ca2edd11e8b"
+      "step": "customer B: mint $2000.00 USDCMock (public test faucet)",
+      "tx": "0x7feb6b841c1b06c07d6a43be8a157be4bef657f0f2fbf0c0edd4ffa67fe995de"
     },
     {
-      "step": "customer B: shield $1000.00 into cUSDCMock (amount now hidden)",
-      "tx": "0xce1044af3efe58f5b595d9e50286f4f9d84e47685272fa93b9001bd3a5f2f17b"
+      "step": "customer B: shield $2000.00 into cUSDCMock (amount now hidden)",
+      "tx": "0x9e030e398a3b2b89d88a76dcf6c6e0cf81cb3aadf8e058cbc0832a72d26954ec"
     },
     {
       "step": "customer B: authorise Accrue as cUSDCMock operator",
-      "tx": "0x7a12cbb36a8466db0a73dda9be275148b062319cbd8ea9fe8b7a66bfcc00bfb6"
+      "tx": "0xc975d374c07871180eb6d34b2aa2b5e85b08437b205f5d8a2089482b1978b151"
     },
     {
       "step": "lender: mint $1000.00 USDCMock (public test faucet)",
-      "tx": "0x1443454756520f77c4dc3fe986b77102faddec1ce846e2b06b886ae3079e926a"
+      "tx": "0xfe9443f0f6c2cfec7d57045576ef8db4ea7183a15d56c8899de857d729e570cf"
     },
     {
       "step": "lender: shield $1000.00 into cUSDCMock (amount now hidden)",
-      "tx": "0x43e90cc4d43abdd9e5b454dac558cacafe2e554efb2ca873131381220cde8306"
+      "tx": "0x621d9e730c06d76476e0c1449e35d4564ad2236ddfb4253408c0c45a5c6a5b3a"
     },
     {
       "step": "lender: authorise Accrue as cUSDCMock operator",
-      "tx": "0x78a8fb5ad890c3afa9a11aa86f4c807f8c3ee0ff544870fca2b085e54989d617"
+      "tx": "0xc9d8acc4311abfbcf15d1019f55a35d0c7adfc8e912171b3c21f4c8e1f183acb"
     },
     {
       "step": "lender: create offer #1 (1x revenue, 20% of sales, 8% fee, ≥2 payers, ≥$250/30d)",
-      "tx": "0x0067d36247bccbf922c4a2f4793c58f27699df7cf6335ffc2b3a9e0158a5bdb7"
+      "tx": "0x1ce927f5a99bb48449b55f0129491db54b9f0886a3a8339c50068376b10ec7de"
     },
     {
       "step": "lender: fund offer with encrypted $1,000",
-      "tx": "0xd16b02ceb7750877aafe8ff917ed24a0fc8bfb49f1d91c3f20ae3a7f3f35bb1c"
+      "tx": "0x92a8f521ddf16db1e7b301ec5d490d849b5b5cf8ba9aaf7b0d3ce33c906003c5"
     },
     {
       "step": "customer A: pay encrypted $300",
-      "tx": "0x730739043d3e8ab415b3958470c0ecbc0db4c99fd9cf2e8e06eb9d1e569b4fba"
+      "tx": "0x4139e9e85120f0fb6f5ca89aafe19a3b0d4b44fc06b5ab616872f58e95f12d91"
     },
     {
       "step": "customer B: pay encrypted $200",
-      "tx": "0xc0b9cf9f3d2a8d875bb685d463afefdcee12111e820cd95467f760c27b9023d8"
+      "tx": "0x636fd0cf5a9fff1a2413b2741c22050009f5045c843af77d810d941d38edc3f9"
     },
     {
-      "step": "payment record #1 read from the contract: payer customer A, block 149176502, merchant unseals $300.00"
+      "step": "payment record #1 read from the contract: payer customer A, block 151400521, merchant unseals $300.00"
     },
     {
-      "step": "payment record #2 read from the contract: payer customer B, block 149176538, merchant unseals $200.00"
+      "step": "payment record #2 read from the contract: payer customer B, block 151400551, merchant unseals $200.00"
     },
     {
       "step": "merchant decrypts own 30-day revenue",
@@ -99,15 +91,15 @@
     },
     {
       "step": "attack: stranger tries to decrypt revenue → refused by Zama ACL",
-      "value": "Account 0x08b222a4828925e02c3EBB223CCE7731B5Ed8EeE is not entitled to decrypt encrypted value 0xeae5d4a8665b12982e951216afc9c9b87ee8a10150ff"
+      "value": "Account 0x08b222a4828925e02c3EBB223CCE7731B5Ed8EeE is not entitled to decrypt encrypted value 0xaafa1a4bafdaf90a5baf20e3dd27631933e6e207d3ff"
     },
     {
       "step": "lender tries to decrypt revenue → refused (lender never sees revenue)",
-      "value": "Account 0xc837Ce0Eb8a058c5739C990687F21F414F4497b9 is not entitled to decrypt encrypted value 0xeae5d4a8665b12982e951216afc9c9b87ee8a10150ff"
+      "value": "Account 0xc837Ce0Eb8a058c5739C990687F21F414F4497b9 is not entitled to decrypt encrypted value 0xaafa1a4bafdaf90a5baf20e3dd27631933e6e207d3ff"
     },
     {
       "step": "merchant: grant auditor read access",
-      "tx": "0x11e46d84951a9682a2c1f2446885004f024152d23b945c91b3a30ae254b051cb"
+      "tx": "0x4dea08314f9c958c6a9527bc1f5dc5922ac695c4a5ae2cb33fdde825f39f54bd"
     },
     {
       "step": "auditor decrypts revenue with merchant consent",
@@ -115,29 +107,29 @@
     },
     {
       "step": "merchant: prove \"30-day revenue ≥ $400.00\" for Shop lease application (proof #1)",
-      "tx": "0xb84730cce27af34d6622bb349f7a8e8c00d5c850c82a0e60d3404cedc33bbba3"
+      "tx": "0x99866f5b91be3f80258244c629c46de245d09b4a413f3b00cd91792e728dca9a"
     },
     {
       "step": "proof #1 answer verified on-chain (figure stays sealed)",
-      "tx": "0xde0eac8b3aa93f31ea80f542d79855aff3b81c61f6363391f4018a148619ac96",
+      "tx": "0xc6c9dd18f5064d212a45a518eb927af2b7deddbbf6692183712f759eb1ff5fd6",
       "value": "revenue ≥ $400.00 = true"
     },
     {
       "step": "merchant: prove \"30-day revenue ≥ $5000.00\" for Supplier credit line (proof #2)",
-      "tx": "0x1ae05c00417f0a6c4beb604ea7df46c42628e02d6e80d507942d43e64a85fbaa"
+      "tx": "0x9693b65b678327526466592a3c176736df66415f806d4aecbaaeeca9004f3a63"
     },
     {
       "step": "proof #2 answer verified on-chain (figure stays sealed)",
-      "tx": "0x7c569d9f9223679f8de4994834ace258555d8f0ef7e8dca812eaf458a96a7f84",
+      "tx": "0xce217bcdfe83a71f14911bd16d3567a26b1b1c13a4d9ae8c2b0b1e2d33c0ec42",
       "value": "revenue ≥ $5000.00 = false"
     },
     {
       "step": "attack: merchant requests $900 against $500 revenue (loan #1)",
-      "tx": "0xb40fb267ce0ec4cd71565f4197e64ac8bbfbe928fc5149d44a5f3892c99cbaee"
+      "tx": "0x4080cda8c603739bcf473220866f6bc78f94c49e79ef1718b7fa0b92041463e7"
     },
     {
       "step": "public decision bit for loan #1, verified on-chain with KMS signatures",
-      "tx": "0x73a90758ee054aad2fda823b8ed15ed85e65793a234ad545fdb471ff4b1b329c",
+      "tx": "0xbb1c5856c16a81b33bc805849ad04e590d5e1be03f720415965e8c61b33695b8",
       "value": "approved = false"
     },
     {
@@ -146,20 +138,26 @@
     },
     {
       "step": "merchant requests encrypted $400 advance (loan #2)",
-      "tx": "0xf53785b35f0ff2df702f8ed87e0569dfd3adde588a3e25f62f9b51e7abc9142d"
+      "tx": "0x73aed0fa422dc39a9df9b0d6444d83521197ff3c496aba8d6366141920a69d64"
     },
     {
       "step": "public decision bit for loan #2",
-      "tx": "0x5b6eb0d641439dade0b65267f5f333a012e75fa14535de22d7844ce2de26c1bf",
+      "tx": "0x6e89eb72c3081e723ebf91032c896502a612829a7fad5fb676c0743bc056efd5",
       "value": "approved = true"
     },
     {
-      "step": "lender decrypts amount owed (principal + 8% fee)",
-      "value": "$432.00"
+      "step": "lender decrypts funded principal",
+      "value": "$400.00"
+    },
+    {
+      "step": "Lender denied access to changing debt"
     },
     {
       "step": "customer A: pay encrypted $1,000 → 20% auto-routed to repayment escrow",
-      "tx": "0x3c8d359d096ff4514de329e91d3862d4518b81ec413ed430f8de21126ec66a2b"
+      "tx": "0xcaa3194366732cf3c9da0d17b966a9ae8e27871f38ee6e3429f3db827c8eaf6f"
+    },
+    {
+      "step": "Lender denied access to changing debt"
     },
     {
       "step": "merchant decrypts remaining owed",
@@ -171,53 +169,61 @@
     },
     {
       "step": "lender tries to read per-sale repayments → refused",
-      "value": "Account 0xc837Ce0Eb8a058c5739C990687F21F414F4497b9 is not entitled to decrypt encrypted value 0x3db22afe956f67a6ea92ed94d72cb2df78dc8d9c97ff"
+      "value": "Account 0xc837Ce0Eb8a058c5739C990687F21F414F4497b9 is not entitled to decrypt encrypted value 0x727b7e90e3aae70ff1d8bd261ab3291d5360c5d042ff"
     },
     {
       "step": "lender asks: is ≥25% repaid?",
-      "tx": "0x7e27ee1aad296e94edc9929a98566b2e62200f2e90d6b2f42a948fbce71e93a0"
+      "tx": "0xfbc4a27c40d6db037a9b39fcbb42b13ed9dd9dcba20031ed5f9d2356dacf78d3"
     },
     {
       "step": "milestone bit verified on-chain",
-      "tx": "0x3e73c27ea0c08b29c85917ab23268d046e4fa94cdab04f3a157da2cc14ea8204",
+      "tx": "0x4c67ace9fe7ce26d783578884fc86ae6a0558c4f705700d807452e2c47597407",
       "value": "≥25% repaid = true"
     },
     {
-      "step": "merchant repays the rest early (encrypted, capped at amount owed)",
-      "tx": "0xa81bcb7c2a27ab8ce27746b6901c8f39238edcee213ce60a2bd5bb62a87d8709"
+      "step": "customer B: final $1,160 sale clears remaining $232",
+      "tx": "0x4717a012b3e7a11383de190c480057a5bb618ba1e2fa955eaaf36755bc9958c6"
     },
     {
       "step": "request settlement check (owed == 0, encrypted)",
-      "tx": "0x51e4422afcff20fbe6f221c871b5be981348c4cce1d48278e40de8f9ed47362b"
+      "tx": "0xaa07c22657741d1100edd37d26634cae8f2d653c43a50d8052a056c0a5ee5d25"
     },
     {
       "step": "settlement bit verified on-chain",
-      "tx": "0xd9d3840325acac30ae8cfe07ed55ee4834b32abe3ba80a60a70734876e91b057",
+      "tx": "0x88af9ff4cb1c2da27733beb503269d19b85a756d5f8ffc21e117d5af1aa10f01",
       "value": "repaid = true"
     },
     {
       "step": "lender claims repayment escrow",
-      "tx": "0xe8d3897d049904676d6689bf369f48b0b3886ad8e57f9e464dc73e097b3dbf8c"
+      "tx": "0x806b987f00539253abd1a9bb12bd36967825b1124019915d44788205375ad5fb"
     },
     {
       "step": "final loan status (public)",
       "value": "Repaid"
     },
     {
-      "step": "merchant: balance change in this run +$1468.00 (opening $3101.98 → closing $4569.98), as expected"
+      "step": "merchant: balance change in this run +$2628.00, as expected"
     },
     {
-      "step": "lender: balance change in this run +$432.00 (opening $656.00 → closing $1088.00), as expected"
+      "step": "lender: balance change in this run +$432.00, as expected"
     },
     {
-      "step": "customer A: balance change in this run +$700.00 (opening $1260.22 → closing $1960.22), as expected"
+      "step": "customer A: balance change in this run +$700.00, as expected"
     },
     {
-      "step": "customer B: balance change in this run +$800.00 (opening $874.78 → closing $1674.78), as expected"
+      "step": "customer B: balance change in this run +$640.00, as expected"
     },
     {
-      "step": "contract holds 3 payment records for the merchant and 21 activity blocks"
+      "step": "contract holds 4 payment records for the merchant and 21 activity blocks"
+    },
+    {
+      "step": "Create Starter capital for hands-on demos",
+      "tx": "0x4cd55f65ef2055c1dd047d3eecad8f2fbe8854375faf82f0569cf886193bc704"
+    },
+    {
+      "step": "Fund Starter capital from recovered test tokens",
+      "tx": "0xd35015b2e612ca7eb37106eb6a8757f298affb27e4c04fcdf9ec2a4c736c2a68"
     }
   ],
-  "finishedAt": "2026-12-18T10:33:15.945Z"
+  "finishedAt": "2026-12-30T01:06:45.919Z"
 }
