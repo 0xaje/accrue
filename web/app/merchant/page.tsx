@@ -13,7 +13,8 @@ import { Sealed } from '@/components/sealed';
 import { Badge, Button, Card, Empty, Eyebrow, Field, H1, H2, TextLink, TxStatus } from '@/components/ui';
 import { WalletSetup } from '@/components/wallet-setup';
 import { actions } from '@/lib/actions';
-import { COOLDOWN_SECONDS, WINDOW_DAYS, money, short, toUnits } from '@/lib/config';
+import { isStarter } from '@/lib/pilot';
+import { ACCRUE, COOLDOWN_SECONDS, WINDOW_DAYS, money, short, toUnits } from '@/lib/config';
 import { bps, useLoans, useMerchant, useOffers } from '@/lib/hooks';
 import { useTx } from '@/lib/use-tx';
 
@@ -77,7 +78,7 @@ function Register() {
 function Desk() {
   const tx = useTx();
   const me = useMerchant(tx.address).data!;
-  const loans = useLoans();
+  const loans = useLoans(tx.address);
   const offers = useOffers();
   const myLoans = (loans.data ?? []).filter((l) => l.merchant.toLowerCase() === tx.address!.toLowerCase());
   const active = myLoans.find((l) => l.id === me.activeLoanId);
@@ -98,6 +99,7 @@ function Desk() {
         </div>
       </div>
 
+      <p className="mt-4 text-sm text-muted">Open v2 ledger · Includes simulator payments. These receipts do not establish verified commercial sales. <TextLink href="/sandbox">Explore verified underwriting</TextLink></p>
       <div className="mt-8 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card tone="sealed" className="relative overflow-hidden">
           <div className="absolute -right-16 -top-16 size-56 rounded-full bg-gold/10 blur-2xl" aria-hidden />
@@ -110,7 +112,7 @@ function Desk() {
             <RefreshWindow />
           </div>
         </Card>
-        <PayLink name={me.name} />
+        <PayLink name={me.name} paymentCount={me.paymentCount} />
       </div>
 
       <section className="mt-12">
@@ -164,7 +166,7 @@ function RefreshWindow() {
   );
 }
 
-function PayLink({ name }: { name: string }) {
+function PayLink({ name, paymentCount }: { name: string; paymentCount:number }) {
   const tx = useTx();
   const [qr, setQr] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -174,7 +176,7 @@ function PayLink({ name }: { name: string }) {
   async function simulate() {
     setSim({ state: 'busy' });
     try {
-      const r = await fetch('/api/simulate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ merchant: tx.address }) });
+      const r = await fetch('/api/simulate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ merchant: tx.address, paymentCount }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? 'Simulator failed');
       setSim({ state: 'ok', msg: `Simulator ${j.customer ?? ''} submitted a transaction. Verify the receipt.`, hash: j.hash });
@@ -229,13 +231,22 @@ function RequestAdvance({ payerCount, lastApplicationAt }: { payerCount: number;
   const offers = useOffers();
   const [pick, setPick] = useState<bigint>();
   const [amount, setAmount] = useState('');
+  useEffect(()=>{
+    const selected = new URLSearchParams(location.search).get('offer');
+    if(selected && /^\d{1,20}$/.test(selected)) setPick(BigInt(selected));
+    setAmount('');
+    try {
+      const draft = sessionStorage.getItem('plan:'+ACCRUE+':'+tx.address+':'+selected);
+      if(draft && selected) { setAmount(draft); sessionStorage.removeItem('plan:'+ACCRUE+':'+tx.address+':'+selected); }
+    } catch { /* optional handoff */ }
+  },[tx.address]);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
   useEffect(() => {
     const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
     return () => clearInterval(id);
   }, []);
   const open = (offers.data ?? []).filter((o) => o.active && o.lender.toLowerCase() !== tx.address?.toLowerCase());
-  const chosen = open.find((o) => o.id === pick) ?? open.find(o => o.label === 'Starter capital') ?? open[0];
+  const chosen = pick ? open.find(o=>o.id===pick) : open.find(o=>isStarter(o,ACCRUE)) ?? open[0];
   const wait = lastApplicationAt ? lastApplicationAt + COOLDOWN_SECONDS - now : 0;
 
   if (!offers.data) return <Empty>Loading lender offers…</Empty>;
@@ -249,7 +260,7 @@ function RequestAdvance({ payerCount, lastApplicationAt }: { payerCount: number;
           return (
             <button
               key={o.id.toString()}
-              onClick={() => setPick(o.id)}
+              onClick={() => { setPick(o.id); setAmount(''); }}
               className={`focus-ring rounded-2xl border p-5 text-left transition ${chosen?.id === o.id ? 'border-gold bg-gold-soft' : 'border-line bg-card hover:border-ink/30'}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -271,7 +282,7 @@ function RequestAdvance({ payerCount, lastApplicationAt }: { payerCount: number;
       </div>
       <Card>
         <Eyebrow>Request an advance</Eyebrow>
-        {chosen && <a className="underline" href={'/planner?offer='+chosen.id}>Check repayment fit for this offer</a>}
+        {chosen && <a className="underline" onClick={()=>{try{sessionStorage.setItem('plan:'+ACCRUE+':'+tx.address+':'+chosen.id,amount)}catch{}}} href={'/planner?offer='+chosen.id}>Check repayment fit for this offer</a>}
         <p className="mt-2 text-sm text-ink-2">
           Your amount is encrypted before it leaves this page. If it’s over your limit, an encrypted zero is sent and the public only sees “not approved”.
         </p>

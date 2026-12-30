@@ -19,3 +19,12 @@ export function paymentLabel(amount:bigint) {
   const cents = (amount % 1000000n).toString().padStart(6,'0').replace(/0{1,4}$/,'').padEnd(2,'0');
   return 'Paid $'+(amount/1000000n).toLocaleString('en-US')+'.'+cents;
 }
+
+/** Future cash flow is independent of historical eligibility. */
+export function cashForecast(due:number, daily:number, share:number, term:number, closed:number, decline:number) {
+  if(![due,daily,share,term,closed,decline].every(Number.isFinite)||due<=0||daily<0||daily>1e9||share<1||share>50||
+    !Number.isInteger(term)||term<1||term>3650||!Number.isInteger(closed)||closed<0||closed>term||decline<0||decline>100)return null;
+  const routed=(term-closed)*daily*(1-decline/100);
+  const paid=Math.min(due,routed*share/100);
+  return {paid,retained:routed-paid,remaining:Math.max(0,due-paid),dailyNeeded:term>closed?due*100/(share*(term-closed)):null};
+}

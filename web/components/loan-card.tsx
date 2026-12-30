@@ -136,7 +136,8 @@ export function LoanCard({ loan, offer, role }: { loan: Loan; offer?: Offer; rol
             Claim repayments
           </Button>
         )}
-        {role === 'lender' && loan.lenderClaimed && <Badge tone="ok">Repayments claimed</Badge>}
+        {loan.lenderClaimed && role === 'lender' && <Badge tone="ok">Claim processed · check delivery</Badge>}
+        {role !== 'lender' && loan.lenderClaimed && <Badge tone="info">Claim processed · delivery private</Badge>}
         {role === 'public' && loan.status === 'Pending' && <span className="self-center text-xs text-muted">Anyone can submit the reveal — it is checked against Zama KMS signatures.</span>}
       </div>
 

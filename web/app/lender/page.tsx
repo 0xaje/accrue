@@ -27,7 +27,7 @@ export default function LenderPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <Eyebrow>Lender desk{tx.address ? ` · ${short(tx.address)}` : ''}</Eyebrow>
-      <H1 className="mt-3">Lend to real sales you never have to see.</H1>
+      <H1 className="mt-3">Finance sales without opening the books.</H1>
       <p className="mt-4 max-w-2xl text-lg text-ink-2">
         You set the rules in public. Accrue enforces them on encrypted revenue. You learn what you need — principal, decisions, milestones — and nothing
         about the business’s books.
@@ -42,6 +42,10 @@ export default function LenderPage() {
         </Card>
       ) : (
         <>
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {(['Pending','Active','Repaid','Defaulted'] as const).map(status=><Card key={status}><Eyebrow>{status}</Eyebrow><p className="mt-1 font-display text-3xl">{loans.data && offers.data ? myLoans.filter(l=>l.status===status).length : '…'}</p></Card>)}
+          </div>
+          <p className="mt-3 text-sm text-muted">A processed claim can leave a balance to recover. Check your remaining payout under wallet setup.</p>
           <div className="mt-10 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
             <CreateOffer />
             <WalletSetup suggested={2000} compact />

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {estimate,paymentLabel} from '../lib/finance.ts';
+import {estimate,paymentLabel,cashForecast} from '../lib/finance.ts';
 import {readFileSync} from 'node:fs';
 test('receipt labels describe movement, including zero and fractional cents',()=>{
   assert.equal(paymentLabel(0n),'No funds moved');
@@ -31,4 +31,11 @@ test('every recorded stage links to a recorded v2 transaction',()=>{
   const refs=[...judge.matchAll(/tx: '([^']+)'/g)];
   assert.equal(refs.length,6);
   for(const [,name] of refs) assert.match(run.steps.find(s=>s.step.startsWith(name))?.tx ?? '',/^0x[a-f0-9]{64}$/i);
+});
+
+test('stress cases keep debt constant and cap paid at the obligation',()=>{
+  assert.equal(cashForecast(432,30,20,90,10,25).remaining,72);
+  assert.equal(cashForecast(432,30,20,90,90,0).dailyNeeded,null);
+  assert.equal(cashForecast(432,30,20,90,0,0).retained,2268);
+  assert.equal(cashForecast(432,30,20,90,91,0),null);
 });

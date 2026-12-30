@@ -12,6 +12,7 @@ import { cx } from './ui';
 
 const NAV = [
   { href: '/judge', label: 'Replay' },
+  { href: '/sandbox', label: 'Sandbox' },
   { href: '/demo', label: 'Demo' },
   { href: '/merchant', label: 'Merchant' },
   { href: '/lender', label: 'Lender' },
@@ -48,10 +49,10 @@ export function SiteHeader() {
         <Link href="/" className="focus-ring rounded-lg" aria-label="Accrue home">
           <Logo />
         </Link>
-        <span className="hidden rounded-full border border-gold/50 bg-gold-soft px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-gold-ink sm:inline">
+        <span className="hidden rounded-full border border-gold/50 bg-gold-soft px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-gold-ink 2xl:inline">
           BSC testnet
         </span>
-        <nav className="ml-4 hidden flex-1 items-center gap-1 xl:flex" aria-label="Main">
+        <nav className="ml-4 hidden flex-1 items-center gap-1 2xl:flex" aria-label="Main">
           {NAV.map((n) => (
             <Link
               key={n.href}
@@ -69,13 +70,13 @@ export function SiteHeader() {
           <ThemeToggle />
           <ActivityPanel />
           <ConnectButton />
-          <button className="focus-ring rounded-full border border-line bg-card p-2 xl:hidden" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
+          <button className="focus-ring rounded-full border border-line bg-card p-2 2xl:hidden" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
             {open ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
         </div>
       </div>
       {open && (
-        <nav className="border-t border-line bg-paper px-4 py-3 xl:hidden" aria-label="Mobile">
+        <nav className="border-t border-line bg-paper px-4 py-3 2xl:hidden" aria-label="Mobile">
           <div className="grid grid-cols-2 gap-1">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className={cx('rounded-lg px-3 py-2 text-sm', path?.startsWith(n.href) ? 'bg-ink text-paper' : 'hover:bg-paper-2')}>

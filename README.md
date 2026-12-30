@@ -8,6 +8,11 @@ BNB Privacy Hackathon · Zama · testnet only · no real funds
 
 ## Start here
 
+- **[Financing sandbox](https://accrue-credit.vercel.app/sandbox)** · Try a refund, customer concentration and a slow month without a wallet.
+- **[Processor pilot](https://accrue-credit.vercel.app/verified)** · Separate capped ledger for test sales confirmed by an issuer. [Rules and operations](docs/PROCESSOR.md) · [Field trial and pitch](docs/FIELD-TRIAL.md).
+- **Open v2** · Existing payments, proofs and advances remain on their original contract. Ordinary demo receipts cannot qualify for the separate pilot.
+
+
 - **[V2 on BSC testnet](https://testnet.bscscan.com/address/0x5ec478c8651697d3655ce57f2a548d8a959c788a)** — run locally and open [/judge](http://localhost:3000/judge) for a wallet-free replay. [/planner](http://localhost:3000/planner) compares borrowing capacity and projected payoff. [/demo](http://localhost:3000/demo) is the interactive walkthrough for connected wallets.
 - **Published v1** — [website](https://accrue-credit.vercel.app) · [recorded transactions](https://accrue-credit.vercel.app/evidence) · [BscScan](https://testnet.bscscan.com/address/0x2594222d35d2a6366f82df6d0d421976e0b745f0#code). V1 permitted lenders to decrypt changing debt, which could reveal individual sales. The v2 client treats the old address as read-only.
 - **Release status** — [deployment checklist](docs/RELEASE.md) · [privacy matrix](docs/PRIVACY.md) · [submission drafts](docs/SUBMISSION.md). [Sourcify verification](https://sourcify.dev/server/v2/contract/97/0x5ec478c8651697d3655ce57f2a548d8a959c788a) matches creation and runtime bytecode.
@@ -17,7 +22,7 @@ BNB Privacy Hackathon · Zama · testnet only · no real funds
 1. The browser encrypts a payment. Accrue books the ERC-7984 amount actually received and maintains rolling UTC-day buckets. A mined receipt can contain zero. Always unseal the amount before fulfilling an order.
 2. The merchant publishes a threshold proof or requests an encrypted advance. Public terms cover a revenue floor, ratio, cap, fee, lifetime funded wallets, repayment share and term. The contract checks eligibility, liquidity and positive principal under FHE. It verifies public results against stored handles with Zama KMS signatures.
 3. Each routed sale services the loan up to the remaining debt. Repayments accumulate in escrow. The lender sees funded principal, public progress bits and the final collection. The merchant sees the running balance. A fresh signed debt check is required for default.
-4. A separate optional InvoiceAccrue pilot accepts only processor-authorized handles. It has its own ledger. The open demo accepts simulated payments and cannot establish genuine business activity.
+4. VerifiedAccrue checks processor records after transfer. An earlier InvoiceAccrue prototype accepts only preauthorized handles. It has its own ledger. The open demo accepts simulated payments and cannot establish genuine business activity.
 
 ## Evidence
 

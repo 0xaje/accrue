@@ -1,3 +1,9 @@
+# Verified financing work
+
+Added VerifiedAccrue, VerifiedLedger, a separate test-mode provider adapter, sandbox, stress forecast, deployment tooling and isolated console. The original deployment and replay remain v2. See [pilot operations](PROCESSOR.md) and [field protocol](FIELD-TRIAL.md). A real provider session, independent review, field observations and physical device tests remain open.
+
+The [pilot deployment](../deployments/verified-bsc-testnet.json) used the original deployer on chain 97. In the [synthetic run](../deployments/verified-run.json), two receipts totaling $500 less a $150 return left $350 eligible before applying the trading-day rule. The merchant could read the adjusted sale and the lender could not. The $50 request was declined with zero principal because sales covered one UTC day. A second-day approval and collection on the pilot still need live evidence.
+
 # V2 progress · 30 December 2026
 
 Deployed v2 on BSC testnet using the original deployer. Sourcify matched creation and runtime bytecode. A second RPC confirmed the deployment and 33 successful transactions in the [run](../deployments/bsc-testnet-e2e.json). Loan #1 was rejected. Two sales repaid loan #2 in full, the lender collected $432 in mock tokens and four wallet deltas matched. The lender could read funded principal and could not decrypt changing debt. Starter capital was seeded with $300 in mock tokens. The v2 replay uses this run. The invoice pilot remains local. See RELEASE.md for wallet UI and field checks.

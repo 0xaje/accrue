@@ -115,14 +115,15 @@ export function useMerchants() {
   });
 }
 
-export function useOffers() {
+export function useOffers(only?: readonly bigint[]) {
   const client = useClient();
   return useQuery({
-    queryKey: ['offers'],
+    queryKey: ['offers',only?.map(String)],
+    enabled: only===undefined || only.length>0,
     refetchInterval: 15_000,
     queryFn: async (): Promise<Offer[]> => {
       const n = await client.readContract({ ...base, functionName: 'offerCount' });
-      const ids = Array.from({ length: Number(n) }, (_, i) => BigInt(i + 1));
+      const ids = only ? [...new Set(only)].filter(id=>id>0n&&id<=n) : Array.from({ length: Number(n) }, (_, i) => BigInt(i + 1));
       return batchRead(ids, async (id) => {
           const [o, liquidity] = await Promise.all([
             client.readContract({ ...base, functionName: 'offer', args: [id] }),
@@ -135,14 +136,19 @@ export function useOffers() {
   });
 }
 
-export function useLoans() {
+export function useLoans(merchant?:Address, page?:number) {
   const client = useClient();
   return useQuery({
-    queryKey: ['loans'],
+    queryKey: ['loans',merchant,page],
     refetchInterval: 12_000,
     queryFn: async (): Promise<Loan[]> => {
-      const n = await client.readContract({ ...base, functionName: 'loanCount' });
-      const ids = Array.from({ length: Number(n) }, (_, i) => BigInt(i + 1));
+      const ids:bigint[]=[];
+      if(merchant)ids.push(...await client.readContract({...base,functionName:'loansOf',args:[merchant]}));
+      else {
+        const total=await client.readContract({...base,functionName:'loanCount'});
+        const end=total-BigInt((page??0)*8);
+        for(let i=page===undefined||end<8n?1n:end-7n;i<=end;i++)ids.push(i);
+      }
       const loans = await batchRead(ids, async (id) => {
           const [info, h] = await Promise.all([
             client.readContract({ ...base, functionName: 'loanInfo', args: [id] }),

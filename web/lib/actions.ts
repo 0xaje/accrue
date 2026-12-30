@@ -1,5 +1,7 @@
 'use client';
 
+import { parseEventLogs } from 'viem';
+import { demoKey } from './pilot';
 import type { Address, Hex } from 'viem';
 
 import { encryptAmount, publicDecrypt } from './accrue-client';
@@ -59,7 +61,12 @@ export const actions = {
     tx.run(`Request an encrypted advance from offer #${offerId}`, async ({ send, setPhase }) => {
       setPhase('encrypting');
       const e = await encryptAmount(tx.sdk, tx.address!, amount);
-      return send({ ...c, functionName: 'requestAdvance', args: [offerId, e.handle, e.proof] });
+      const result = await send({ ...c, functionName: 'requestAdvance', args: [offerId, e.handle, e.proof] });
+      const [event] = parseEventLogs({ abi: accrueAbi, eventName: 'AdvanceRequested', logs: result.receipt.logs.filter(log=>log.address.toLowerCase()===ACCRUE.toLowerCase()) });
+      if (event && offerId===2n) {
+        try { localStorage.setItem(demoKey(ACCRUE,event.args.merchant),String(event.args.loanId)); } catch { /* storage can be disabled */ }
+      }
+      return result;
     }),
 
   /** Public decryption of the decision bit via the Zama KMS, then on-chain verification. Anyone may call. */

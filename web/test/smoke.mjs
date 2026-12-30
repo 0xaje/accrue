@@ -21,6 +21,7 @@ try {
     const errors=[];
     page.on('pageerror',err=>errors.push(err.message));
     await page.goto(url+'/judge',{waitUntil:'domcontentloaded',timeout:90000});
+    await page.getByRole('button',{name:'Connect',exact:true}).first().waitFor();
     await page.getByRole('button',{name:'Public',exact:true}).click();
     await page.getByText('Amount sealed',{exact:false}).first().waitFor();
     for(let i=0;i<5;i++) await page.getByRole('button',{name:'Next step'}).click();
@@ -32,8 +33,23 @@ try {
     await page.getByText('130 days',{exact:true}).first().waitFor();
     await page.locator('input[type=number]').first().fill('150');
     await page.getByText('Fits the simulated term').waitFor();
+    await page.getByRole('link',{name:'Test refunds and verified sales'}).click();
+    await page.getByRole('button',{name:'Refund',exact:true}).click();
+    await page.getByText('Declined',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Full payoff'}).click();
+    await page.getByText('Paid by day 90').waitFor();
+    await page.getByRole('button',{name:'Public',exact:true}).click();
+    assert.equal(await page.locator('input').count(),0);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.getByRole('link',{name:'Processor pilot'}).click();
+    await page.getByRole('heading',{name:'From checkout to eligible sales'}).waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.getByText(/One-day test/).first().click();
+    await page.getByText(/Single-day request declined/).first().waitFor();
+    assert.equal(await page.getByRole('link',{name:'Receipt',exact:true}).count(),17);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     assert.deepEqual(errors,[]);
-    console.log('Verified replay, role switching and planner at',width);
+    console.log('Verified replay, role switching, planner, sandbox and pilot at',width);
     await page.close();
   }
 } finally {

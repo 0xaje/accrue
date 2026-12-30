@@ -1,3 +1,11 @@
+# Processor-confirmed pilot
+
+The issuer knows the private order and expected amount. It submits a separate encrypted expectation against an actual payment. The registry receives temporary permission to compare that receipt. Only the merchant receives access to matched amounts and net values after corrections. The public sees opaque references, wallet addresses, the sequence and timing of adjustments, the requested assessment lender and administrative holds. Do not publish personal identifiers.
+
+The ledger computes net revenue, distinct positive payers, active days, return ratio and payer concentration privately. The core receives a transient assessment. Observers can infer information from public outcomes and small cohorts. The loan's original transfer receipt is lender-readable. Unsent amounts go to the recipient's aggregate credit. A retry cannot establish which original credit a particular token came from.
+
+The sandbox uses sample data. View switching is illustrative. The v2 planner may pass an amount through same-tab session storage scoped to the wallet, contract and offer. Do not enter personal or commercial records into the demo.
+
 # Accrue v2 confidentiality
 
 The deployment in the archived replay uses v1 permissions. This document describes the v2 contracts.

@@ -18,6 +18,7 @@ import {
 import { privateKeyToAccount } from 'viem/accounts';
 
 import { LEGACY, ACCRUE, RPC_URL, TOKEN, rpcTransport, UNDERLYING, chain as bscTestnet, erc20Abi, tokenAbi } from '@/lib/config';
+import { reserve } from '@/lib/simulation';
 import { accrueAbi } from '@/lib/generated';
 
 export const runtime = 'nodejs';
@@ -28,12 +29,10 @@ export const maxDuration = 60;
 // from it, so one secret covers all three. They take turns by the merchant's payment count, so a new merchant
 // reaches the "distinct customers" threshold of an offer instead of being paid by the same wallet every time.
 const CUSTOMERS = 3;
-const DAILY_LIMIT = Number(process.env.SIMULATOR_DAILY_LIMIT ?? 25);
 const GAS_FLOOR = parseEther('0.002');
 const GAS_TOP_UP = parseEther('0.004');
 const TOP_UP = 1_000_000_000n; // $1,000 of test USDC when a customer runs low
 
-const recent = new Map<string, number[]>(); // per-instance rate limit: merchant -> timestamps
 const publicClient = createPublicClient({ chain: bscTestnet, transport: rpcTransport() });
 
 type Customer = { account: PrivateKeyAccount; sdk: ZamaSDK; balance?: bigint; operator?: boolean };
@@ -58,13 +57,6 @@ function customers(key: Hex): Customer[] {
   return pool;
 }
 
-function limited(key: string) {
-  const now = Date.now();
-  const list = (recent.get(key) ?? []).filter((t) => now - t < 86_400_000);
-  if (list.length >= DAILY_LIMIT || (list.length && now - list[list.length - 1] < 20_000)) return true;
-  recent.set(key, [...list, now]);
-  return false;
-}
 
 /** Wait for a transaction, but never longer than 40 s, so the request ends inside the 60 s function limit. */
 async function mined(hash: Hex) {
@@ -98,7 +90,6 @@ async function simulate(req: Request) {
   const body = await req.json().catch(() => ({}));
   const merchant = body?.merchant as string;
   if (!isAddress(merchant)) return NextResponse.json({ error: 'Invalid merchant address.' }, { status: 400 });
-  if (limited(merchant.toLowerCase())) return NextResponse.json({ error: 'Slow down — one simulated customer every 20 seconds, 25 a day.' }, { status: 429 });
 
   const version = await publicClient.readContract({address:ACCRUE,abi:accrueAbi,functionName:'VERSION'}).catch(()=>0n);
   if (version !== 2n) return NextResponse.json({error:'Simulator requires v2.'},{status:409});
@@ -107,9 +98,14 @@ async function simulate(req: Request) {
     return NextResponse.json({ error: 'A simulated customer cannot pay itself.' }, { status: 400 });
   const started = Date.now();
 
+  let unlock: (()=>Promise<void>)|null=null;
   try {
     const info = await publicClient.readContract({ address: ACCRUE, abi: accrueAbi, functionName: 'merchantInfo', args: [merchant as Address] });
     if (!info[0]) return NextResponse.json({ error: 'That address is not a registered merchant.' }, { status: 400 });
+    if (!Number.isSafeInteger(body.paymentCount) || body.paymentCount !== Number(info[3]))
+      return NextResponse.json({error:'Payment history changed. Refresh before sending another test payment.'},{status:409});
+    unlock=await reserve(ACCRUE,merchant,String(info[3]));
+    if(!unlock)return NextResponse.json({error:'Simulator is busy, a receipt is pending, or the test budget is exhausted. Check the payment history before retrying.'},{status:429});
     const turn = Number(info[3]) % CUSTOMERS; // paymentCount decides whose turn it is
     const c = all[turn];
     const funder = all[0].account;
@@ -161,8 +157,10 @@ async function simulate(req: Request) {
     c.balance = undefined; // re-read actual balance, including zero movement
     // The amount is deliberately not returned: the merchant unseals it like any other payment.
     return NextResponse.json({ ok: true, hash, payer: c.account.address, customer: turn + 1, simulated: true, ms: Date.now() - started });
-  } catch (e) {
+  } catch {
     for (const c of all) c.balance = undefined; // re-read balances next time
-    return NextResponse.json({ error: (e as Error).message.split('\n')[0].slice(0, 200) }, { status: 500 });
+    return NextResponse.json({ error: 'Simulation interrupted. Check receipts before retrying. Pending requests are reserved for five minutes.' }, { status: 503 });
+  } finally {
+    if(unlock)await unlock().catch(()=>undefined);
   }
 }

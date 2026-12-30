@@ -8,6 +8,8 @@ import { ConnectButton } from '@/components/connect-button';
 import { Button, Card, Eyebrow, H1, cx } from '@/components/ui';
 import { WalletSetup } from '@/components/wallet-setup';
 import { useLoans, useMerchant, useOffers, useProofs, useTokenSetup } from '@/lib/hooks';
+import { demoKey, isStarter, trackedLoan } from '@/lib/pilot';
+import { ACCRUE } from '@/lib/config';
 import { useTx } from '@/lib/use-tx';
 
 /** A guided path through the whole product. Every tick is read from BNB Chain for the connected wallet. */
@@ -16,16 +18,20 @@ export default function DemoPage() {
   const setup = useTokenSetup(tx.address);
   const me = useMerchant(tx.address);
   const proofs = useProofs(tx.address);
-  const loans = useLoans();
-  const offers = useOffers();
+  const loans = useLoans(tx.address,0);
+  const offers = useOffers([2n]);
   const [mounted, setMounted] = useState(false);
   const [sim, setSim] = useState<{ busy: boolean; msg?: string; ok?: boolean }>({ busy: false });
   useEffect(() => setMounted(true), []);
 
-  const starter = offers.data?.find(o => o.active && o.label === 'Starter capital' && o.lender.toLowerCase() !== tx.address?.toLowerCase());
+  const starter = offers.data?.find(o => isStarter(o,ACCRUE) && o.lender.toLowerCase() !== tx.address?.toLowerCase());
   const minPayers = starter?.minPayers ?? 2;
   const myLoans = (loans.data ?? []).filter((l) => l.merchant.toLowerCase() === tx.address?.toLowerCase());
-  const approved = [...myLoans].reverse().find(l => l.offerId === starter?.id && (l.status === 'Active' || l.status === 'Repaid'));
+  const [selection,setSelection] = useState<{key:string;id:string|null}>();
+  const key=demoKey(ACCRUE,tx.address??'');
+  useEffect(()=>{try{setSelection({key,id:localStorage.getItem(key)})}catch{setSelection(undefined)}},[key]);
+  const approved = starter && tx.address && selection?.key===key ? trackedLoan(myLoans,tx.address,selection.id) : undefined;
+  const last = myLoans.find(l=>l.offerId===starter?.id);
   const steps = [
     {
       title: 'Initialize a test balance and grant permission',
@@ -60,18 +66,18 @@ export default function DemoPage() {
       title: 'Request an advance',
       body: 'Select Starter capital, request $5 and reveal the decision. A rejection or pending request leaves this step open.',
       done: !!approved,
-      progress: starter ? 'Offer #' + starter.id + ' · availability depends on private liquidity' : 'No active Starter capital offer. Use the recorded replay.',
+      progress: approved ? 'Tracking advance #'+approved.id : starter?.active ? 'Offer #' + starter.id + ' · availability depends on private liquidity' : 'No active Starter capital offer. Use the recorded replay.',
       href: '/merchant',
     },
     {title:'Repay and settle',body:'Route later test sales through your checkout. Unseal the debt, then prove it is zero.',done:approved?.status === 'Repaid',href:'/merchant'},
-    {title:'Verify lender collection',body:'The lender collects the escrow. You can check the public status without signing.',done:!!approved?.lenderClaimed,href:'/public'},
+    {title:'Check the lender claim',body:'On v2 the lender submits the claim. Only the lender can verify actual delivery and retry any outstanding credit.',done:!!approved?.lenderClaimed,href:'/public'},
   ];
   const next = steps.findIndex((s) => !s.done);
 
   async function simulate() {
     setSim({ busy: true });
     try {
-      const r = await fetch('/api/simulate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ merchant: tx.address }) });
+      const r = await fetch('/api/simulate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ merchant: tx.address, paymentCount: me.data?.paymentCount }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? 'Simulator failed');
       setSim({ busy: false, ok: true, msg: `Simulator ${j.customer} submitted a transaction. Check the payment record.` });
@@ -87,7 +93,7 @@ export default function DemoPage() {
       <Eyebrow>Guided demo · seven steps</Eyebrow>
       <H1 className="mt-3">Try the whole thing, start to finish.</H1>
       <p className="mt-4 max-w-2xl text-lg text-ink-2">
-        Seven steps on BNB Chain testnet. Each tick is read from the contract for your wallet, so you can stop and come back. You need a little test
+        Seven steps on BNB Chain testnet. This browser tracks your latest Starter request. The last step requires the demo lender. You need a little test
         BNB for gas; the dollars are free.
       </p>
       {mounted && !tx.address && (
@@ -100,6 +106,8 @@ export default function DemoPage() {
       )}
       {mounted && tx.address && (
         <>
+          {last && !approved && ['Active','Repaid'].includes(last.status) && selection?.key===key && selection.id!==String(last.id) &&
+            <button className="mt-4 underline" onClick={()=>setSelection({key,id:String(last.id)})}>Resume existing advance #{String(last.id)}</button>}
           <ol className="mt-10 grid gap-4">
             {steps.map((s, i) => (
               <li
@@ -126,7 +134,7 @@ export default function DemoPage() {
                       <WalletSetup suggested={500} compact />
                     </div>
                   )}
-                  {(i === 2 || i === 5) && !s.done && me.data?.registered && (
+                  {(i === 2 || (i === 5 && approved?.status === 'Active')) && !s.done && me.data?.registered && (
                     <div className="mt-3 flex flex-wrap items-center gap-3">
                       <Button variant="gold" onClick={simulate} loading={sim.busy}>
                         <Sparkles className="size-4" /> Simulate a customer
@@ -145,9 +153,9 @@ export default function DemoPage() {
           </ol>
           {next === -1 && (
             <Card className="mt-6">
-              <p className="font-display text-2xl">All seven done.</p>
+              <p className="font-display text-2xl">All seven steps recorded.</p>
               <p className="mt-2 text-ink-2">
-                Now look at it from the outside: open the <Link className="underline" href="/public">Public view</Link> and try to read your numbers
+                The claim flag records processing. Only a lender receipt confirms delivery. open the <Link className="underline" href="/public">Public view</Link> and try to read your numbers
                 with another wallet, or run the <Link className="underline" href="/attack-lab">Attack lab</Link>.
               </p>
             </Card>

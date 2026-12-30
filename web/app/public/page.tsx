@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Lock } from 'lucide-react';
 import { decodeEventLog, type Hex } from 'viem';
@@ -18,8 +19,9 @@ type Row = { name: string; hash: Hex; block: bigint; text: React.ReactNode; seal
 export default function PublicPage() {
   const client = usePublicClient({ chainId: chain.id })!;
   const merchants = useMerchants();
-  const loans = useLoans();
-  const offers = useOffers();
+  const [page,setPage]=useState(0);
+  const loans = useLoans(undefined,page);
+  const offers = useOffers(loans.data?.map(l=>l.offerId)??[]);
   const offerById = new Map((offers.data ?? []).map((o) => [o.id, o]));
   const feed = useQuery({
     queryKey: ['feed'],
@@ -159,6 +161,11 @@ export default function PublicPage() {
         </div>
         <div>
           <H2>Advances</H2>
+          <div className="mt-3 flex gap-4 text-sm">
+            <button className="underline disabled:opacity-40" disabled={!page} onClick={()=>setPage(page-1)}>Newer</button>
+            <span>Page {page+1}</span>
+            <button className="underline disabled:opacity-40" disabled={!loans.data?.length || loans.data.at(-1)?.id===1n} onClick={()=>setPage(page+1)}>Older</button>
+          </div>
           <div className="mt-5 grid gap-4">
             {(loans.data ?? []).slice(0, 8).map((l) => (
               <LoanCard key={l.id.toString()} loan={l} offer={offerById.get(l.offerId)} role="public" />

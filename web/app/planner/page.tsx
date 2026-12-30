@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { Badge, Card, Eyebrow, Field, H1, TextLink } from '@/components/ui';
-import { estimate } from '@/lib/finance';
+import { useAccount } from 'wagmi';
+import { estimate,cashForecast } from '@/lib/finance';
 import { useOffers } from '@/lib/hooks';
-import { money } from '@/lib/config';
+import { ACCRUE, money } from '@/lib/config';
 
 /** Client-side simulation only. Nothing here touches the chain. */
 export default function PlannerPage() {
@@ -29,10 +30,24 @@ export default function PlannerPage() {
   const [fee, setFee] = useState('8');
   const [cap, setCap] = useState('1000');
 
+  const {address}=useAccount();
+  const [future,setFuture]=useState('');
+  const [closed,setClosed]=useState('0');
+  const [decline,setDecline]=useState('0');
+  useEffect(()=>{
+    setAsk('400');
+    if(!address || !selected)return;
+    try{
+      const draft=sessionStorage.getItem('plan:'+ACCRUE+':'+address+':'+selected);
+      if(draft) setAsk(draft);
+      sessionStorage.removeItem('plan:'+ACCRUE+':'+address+':'+selected);
+    }catch{}
+  },[address,selected]);
   const p = useMemo(() => {
     return estimate(+daily, +ask, +ratio, +share, +fee, +cap, +term);
   }, [daily, ask, ratio, share, fee, cap, term]);
 
+  const stress=cashForecast(p.owed,Number(future||daily),+share,+term,+closed,+decline);
   const W = 560, H = 160;
   const path = p.curve.length > 1
     ? p.curve.map((v, i) => `${i === 0 ? 'M' : 'L'}${((i / (p.curve.length - 1)) * W).toFixed(1)},${(H - (v / (p.owed || 1)) * H).toFixed(1)}`).join(' ')
@@ -43,7 +58,7 @@ export default function PlannerPage() {
       <Eyebrow>Advance planner</Eyebrow>
       <H1 className="mt-3">How much, and how fast does it repay?</H1>
       <p className="mt-4 max-w-2xl text-lg text-ink-2">
-        Private estimates in your browser. Eligibility also depends on the revenue floor, funded wallets, available liquidity and loan status. Daily sales are assumed constant. Per-sale rounding may extend the estimate.
+        Private estimates in your browser. Eligibility also depends on the revenue floor, funded wallets, available liquidity and loan status. The base case assumes constant sales. Stress-test your future cash flow below. Per-sale rounding may extend the estimate.
       </p>
       <Badge tone="gold">Simulation — not on-chain</Badge>
 
@@ -100,10 +115,24 @@ export default function PlannerPage() {
             </p>
           )}
           <p className="mt-6 text-sm">
-            Ready? <TextLink href="/merchant">Request it for real</TextLink>
+            <a className="underline" href={selected?'/merchant?offer='+selected:'/merchant'} onClick={()=>{
+              if(selected && address && p.approved)try{sessionStorage.setItem('plan:'+ACCRUE+':'+address+':'+selected,ask)}catch{}
+            }}>Review actual terms on the merchant desk</a>
           </p>
         </Card>
       </div>
+      <Card className="mt-5">
+        <Eyebrow>Stress test · future sales</Eyebrow>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <Field label="Sales per trading day" type="number" min="0" placeholder={daily} value={future} onChange={e=>setFuture(e.target.value)}/>
+          <Field label="Days closed during term" type="number" min="0" value={closed} onChange={e=>setClosed(e.target.value)}/>
+          <Field label="Sales decline (%)" type="number" min="0" max="100" value={decline} onChange={e=>setDecline(e.target.value)}/>
+        </div>
+        <p className="mt-4" aria-live="polite">{stress?
+          money(stress.paid)+' repaid · '+money(stress.retained)+' retained · '+money(stress.remaining)+' outstanding at maturity. '+(stress.dailyNeeded===null?'No trading days remain.':'Required per open day after any decline '+money(stress.dailyNeeded)+'.'):
+          'Check the advance, percentage and days closed. Forecasts support terms up to 3,650 days.'}</p>
+        <p className="mt-3 text-sm text-muted">Changing future sales leaves your historical limit unchanged. <TextLink href="/sandbox">Test refunds and verified sales</TextLink></p>
+      </Card>
     </div>
   );
 }

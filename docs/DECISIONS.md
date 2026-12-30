@@ -1,3 +1,11 @@
+# Verified financing pilot
+
+- Preserve the v2 deployment and its ABI. The original compiler source is pinned at 821752f. The new internal extension hooks only apply to future builds.
+- Require an independently signed settlement confirmation matched to actual movement. A capped adjustment changes future eligibility only. The issuer and admin roles are separate.
+- Prepare the private policy assessment separately from disbursement to stay within the FHE transaction depth limit. Invalidate it on ledger revision, administrative change or UTC day rollover.
+- Permit any account to initiate a closed pilot claim exclusively to the fixed lender. Keep v2 lender-only. Keep delivery evidence private and separate from claim status.
+- Use a separate simulated network for the pilot tests. Cumulative time travel in one network exceeded the local SDK permit lifetime.
+
 # V2 decisions · 30 December 2026
 
 - Keep debt and requests merchant-only. Principal remains available to the financing party. The updated balance would otherwise disclose individual repayment amounts.
@@ -75,4 +83,3 @@ The contract is deployed by a wallet that does nothing else (`0xa1F8…b842`). I
 
 ## D20 — Defaults stay lender-triggered; the merchant is told to prove repayment first
 A full review found that after the term a lender can mark an advance defaulted even when it was fully repaid but never proven repaid, because the contract cannot read the encrypted amount owed without a KMS-proven settlement. Fixing this in the contract (a fresh settlement check before any default) means a redeploy and a new evidence run. For the hackathon build we kept the contract and instead: the merchant's loan card shows the term end and asks them to press “Prove it’s repaid” once they owe $0; the lender's card says to mark defaults only for unpaid advances; `docs/SECURITY.md` lists the gap. The lender gains nothing from a wrong default (the escrow is the same), only the merchant's record suffers.
-

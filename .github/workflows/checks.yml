@@ -19,12 +19,15 @@ jobs:
           npm run build:ts
           npm run lint:ts
           node --check scripts/testnet-e2e.mjs
+          node --test scripts/provider.test.mjs
+          node --check scripts/verified-run.mjs
+          node scripts/deploy-verified.mjs --check
       - name: Web
         working-directory: web
         run: |
           npm ci
           npm run abi
-          git diff --exit-code -- lib/generated.ts
+          git diff --exit-code -- lib/generated.ts lib/verified.json
           npm test
           npm run typecheck
           npm run build

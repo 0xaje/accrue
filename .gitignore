@@ -27,3 +27,7 @@ Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
 .claude/
+
+# Local testnet deployment journal and private processor orders
+deployments/verified-pending.json
+private-orders/

@@ -132,7 +132,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         euint64 amount;
     }
 
-    mapping(address => PaymentRecord[]) private _payments; // payment number n = index n - 1
+    mapping(address => PaymentRecord[]) internal _payments; // payment number n = index n - 1
     uint64[] private _activityBlocks; // every block in which Accrue changed state, oldest first, no repeats
 
     // ───────────────────────────── Events ─────────────────────────────
@@ -440,12 +440,13 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         _shareRevenue(msg.sender, m);
 
         euint64 requested = FHE.fromExternal(encAmount, inputProof);
-        euint64 limit = FHE.min(FHE.mulDiv(m.rolling, uint64(o.advanceBps), BPS), o.maxAdvance);
+        (euint64 basis, euint64 qualified) = _creditProfile(m, o);
+        euint64 limit = FHE.min(FHE.mulDiv(basis, uint64(o.advanceBps), BPS), o.maxAdvance);
         ebool ok = FHE.and(
-            FHE.and(FHE.ge(m.rolling, o.minRevenue), FHE.le(requested, limit)),
+            FHE.and(FHE.ge(basis, o.minRevenue), FHE.le(requested, limit)),
             FHE.and(FHE.le(requested, o.liquidity), FHE.gt(requested, uint64(0)))
         );
-        ok = FHE.and(ok, FHE.ge(m.fundedPayers, uint64(o.minPayers)));
+        ok = FHE.and(ok, FHE.ge(qualified, uint64(o.minPayers)));
         euint64 principal = FHE.select(ok, requested, FHE.asEuint64(0));
         FHE.allowTransient(principal, address(token));
         euint64 sent = token.confidentialTransfer(msg.sender, principal);
@@ -571,6 +572,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         loan.status = LoanStatus.Defaulted;
         _merchants[loan.merchant].activeLoanId = 0;
         _touch();
+        _onDefault(loan.merchant);
         emit LoanDefaulted(loanId);
     }
 
@@ -578,7 +580,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
     function claimRepayments(uint256 loanId) external nonReentrant {
         Loan storage loan = _requireLoan(loanId);
         Offer storage o = _offers[loan.offerId - 1];
-        if (msg.sender != o.lender) revert NotLender();
+        if (!_canCollect(o.lender)) revert NotLender();
         if (loan.status != LoanStatus.Repaid && loan.status != LoanStatus.Defaulted) revert WrongStatus(loan.status);
         if (loan.lenderClaimed) revert AlreadyClaimed();
         loan.lenderClaimed = true;
@@ -593,6 +595,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         FHE.allowThis(sent);
         FHE.allow(sent, o.lender);
         _touch();
+        _recordClaim(loanId, sent);
         emit RepaymentsClaimed(loanId, o.lender, sent);
     }
 
@@ -841,6 +844,18 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
     }
 
     // ───────────────────────────── Internals ─────────────────────────────
+
+    function _creditProfile(Merchant storage m, Offer storage) internal virtual returns (euint64, euint64) {
+        return (m.rolling, m.fundedPayers);
+    }
+
+    function _recordClaim(uint256, euint64) internal virtual {}
+
+    function _onDefault(address) internal virtual {}
+
+    function _canCollect(address lender) internal view virtual returns (bool) {
+        return msg.sender == lender;
+    }
 
     function _today() internal view returns (uint64) {
         return uint64(block.timestamp / dayLength);
