@@ -29,3 +29,13 @@ test('refund must be processed and attached to the original charge',()=>{
   assert.notEqual(r.ref,r.correction);
   for(const patch of [{transaction:8},{status:'pending'},{id:9}])assert.throws(()=>reconcile(change,{status:true,data:{...row,...patch}},secret));
 });
+
+test('invalid orders never contact a processor',async()=>{
+  const env={PAYSTACK_SECRET_KEY:'sk_test_fixture',ACCRUE_REFERENCE_SECRET:secret};
+  let calls=0;
+  for(const patch of [{kind:'unknown'},{kind:'refund',refundId:-1},{reference:'..'},{reference:''},
+    {chainId:56},{currency:'EUR'},{payment:0},{cents:1.5},{payer:order.merchant},{ledger:order.core}]){
+    await assert.rejects(verify({...order,...patch},env,async()=>{calls++}),/Rejected/);
+  }
+  assert.equal(calls,0);
+});

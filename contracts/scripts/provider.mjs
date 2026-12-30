@@ -13,11 +13,20 @@ import { node } from '@zama-fhe/sdk/node';
 
 function check(ok) { if (!ok) throw new Error('Rejected provider record'); }
 const positive=n=>Number.isSafeInteger(n)&&n>0;
-export function reconcile(order, result, secret) {
+function validateOrder(order,secret) {
+  check(order && (order.kind==='sale'||order.kind==='refund'));
+  check(positive(order.cents)&&order.cents<=100000000);
+  if(order.kind==='sale')check(typeof order.reference==='string' && /^[A-Za-z0-9._=-]{1,128}$/.test(order.reference)
+    && order.reference!=='.' && order.reference!=='..');
+  else check(positive(order.refundId));
   check(typeof secret==='string' && secret.length>=32);
   check(order.chainId===97 && order.currency==='USD' && positive(order.payment) &&
     [order.core,order.ledger,order.payer,order.merchant].every(a=>isAddress(a)&&a.toLowerCase()!==zeroAddress));
   check(order.payer.toLowerCase()!==order.merchant.toLowerCase() && positive(order.transactionId));
+  check(order.core.toLowerCase()!==order.ledger.toLowerCase());
+}
+export function reconcile(order, result, secret) {
+  validateOrder(order,secret);
   const d=result.data;
   check(result.status===true && d?.domain==='test' && positive(d.id) && d.currency==='USD'
     && positive(d.amount) && d.amount<=100000000 && d.amount===order.cents);
@@ -35,6 +44,7 @@ export function reconcile(order, result, secret) {
 
 export async function verify(order, env, request=fetch){
   check(env.PAYSTACK_SECRET_KEY?.startsWith('sk_test_'));
+  validateOrder(order,env.ACCRUE_REFERENCE_SECRET);
   const path=order.kind==='sale'?'transaction/verify/'+encodeURIComponent(order.reference):'refund/'+encodeURIComponent(order.refundId);
   const r=await request('https://api.paystack.co/'+path,{headers:{Authorization:'Bearer '+env.PAYSTACK_SECRET_KEY},
     redirect:'error',signal:AbortSignal.timeout(12000)});

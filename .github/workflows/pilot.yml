@@ -1,0 +1,28 @@
+name: Public pilot checks
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3,15 * * *'
+  push:
+    paths:
+      - '.github/workflows/pilot.yml'
+      - 'contracts/scripts/check-pilot.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: pilot-read-only
+  cancel-in-progress: false
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: node scripts/check-pilot.mjs

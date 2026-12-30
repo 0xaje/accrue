@@ -1,0 +1,64 @@
+// Public, read-only smoke test. No wallet, signing API or local environment needed.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createPublicClient, fallback, http, parseAbi} from 'viem';
+
+const record = name => JSON.parse(readFileSync(new URL('../../deployments/'+name+'.json',import.meta.url)));
+const d = record('verified-bsc-testnet');
+const run = record('verified-run');
+const open = record('bsc-testnet');
+const same = (actual,expected) => assert.equal(actual.toLowerCase(),expected.toLowerCase());
+assert.equal(d.chainId,97);
+assert.equal(run.chainId,97);
+assert.equal(run.completed,true);
+assert.equal(run.synthetic,true);
+same(run.core,d.core);
+same(run.ledger,d.ledger);
+same(d.token,open.token);
+same(d.admin,open.deployer);
+assert.notEqual(open.accrue.toLowerCase(),d.core.toLowerCase());
+
+const rpc = createPublicClient({transport:fallback([
+  http('https://bsc-testnet-dataseed.bnbchain.org'),
+  http('https://data-seed-prebsc-1-s1.bnbchain.org:8545')
+])});
+assert.equal(await rpc.getChainId(),97);
+const deployment = await rpc.getTransactionReceipt({hash:d.hash});
+assert.equal(deployment.status,'success');
+assert.equal(String(deployment.blockNumber),d.block);
+same(deployment.contractAddress,d.core);
+same(deployment.from,d.admin);
+for (const [address,field,expected] of [
+  [d.core,'ledger',d.ledger],[d.core,'token',d.token],[d.ledger,'core',d.core],
+  [d.ledger,'admin',d.admin],[d.ledger,'provider',d.provider]
+]) {
+  same(await rpc.readContract({address,abi:parseAbi(['function '+field+'() view returns (address)']),functionName:field}),expected);
+}
+const transactions = run.steps.filter(s=>s.hash);
+assert.equal(transactions.length,17);
+assert.equal(new Set(transactions.map(s=>s.hash.toLowerCase())).size,17);
+const actions = ['registerMerchant','createOffer','setOperator','setOperator','setOperator','fundOffer',
+  'pay','confirm','pay','confirm','adjust','prepare','requestAdvance','revealDecision','setOperator','setOperator','setOperator'];
+const operators=[];
+for (const [i,{action,hash,block}] of transactions.entries()) {
+  assert.equal(action,actions[i]);
+  const receipt=await rpc.getTransactionReceipt({hash});
+  assert.equal(receipt.status,'success');
+  assert.equal(receipt.blockNumber,BigInt(block));
+  same(receipt.to,action==='setOperator'?d.token:['confirm','adjust','prepare'].includes(action)?d.ledger:d.core);
+  if (['confirm','adjust'].includes(action)) same(receipt.from,d.provider);
+  if (action==='setOperator') operators.push(receipt.from);
+}
+assert.deepEqual(operators.slice(0,3),operators.slice(3));
+assert.equal(new Set(operators).size,3);
+const site='https://accrue-credit.vercel.app';
+for (const path of ['/verified','/sandbox','/judge']) {
+  const response=await fetch(site+path,{redirect:'error',signal:AbortSignal.timeout(30000)});
+  assert.equal(response.status,200,path);
+  const body=(await response.text()).toLowerCase();
+  assert.ok(body.includes('<html'),path);
+  if (path==='/verified') {
+    for (const id of [d.core,d.ledger,...transactions.map(t=>t.hash)]) assert.ok(body.includes(id.toLowerCase()),id);
+  }
+}
+console.log('Verified chain 97 deployment, contract bindings, 17 historical receipts and three public pages.');

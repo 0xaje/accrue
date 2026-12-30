@@ -1,5 +1,7 @@
 # Verified financing work
 
+The Public pilot checks workflow runs twice daily at 03:23 and 15:23 UTC. It reads the original pilot deployment, 17 historical receipts and the live verified, sandbox and judge pages without a signer. Run `node scripts/check-pilot.mjs` from contracts to reproduce. Provider rotation or retiring an evidence page requires an intentional update to this check. Keep second-day evidence separate from the original run.
+
 Added VerifiedAccrue, VerifiedLedger, a separate test-mode provider adapter, sandbox, stress forecast, deployment tooling and isolated console. The original deployment and replay remain v2. See [pilot operations](PROCESSOR.md) and [field protocol](FIELD-TRIAL.md). A real provider session, independent review, field observations and physical device tests remain open.
 
 The [pilot deployment](../deployments/verified-bsc-testnet.json) used the original deployer on chain 97. In the [synthetic run](../deployments/verified-run.json), two receipts totaling $500 less a $150 return left $350 eligible before applying the trading-day rule. The merchant could read the adjusted sale and the lender could not. The $50 request was declined with zero principal because sales covered one UTC day. A second-day approval and collection on the pilot still need live evidence.
