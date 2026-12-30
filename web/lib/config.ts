@@ -1,4 +1,4 @@
-import { defineChain, fallback, http } from 'viem';
+import { defineChain, fallback, http, parseUnits } from 'viem';
 import { bscTestnet } from 'viem/chains';
 
 import { deployment } from './generated';
@@ -38,6 +38,7 @@ export const HISTORY_RPC_URL = 'https://bsc-testnet-dataseed.bnbchain.org';
 export const rpcTransport = () => fallback(RPC_URLS.map((u) => http(u, { timeout: 20_000 })));
 
 export const ACCRUE = (process.env.NEXT_PUBLIC_ACCRUE_ADDRESS ?? deployment.accrue) as `0x${string}`;
+export const LEGACY = ACCRUE.toLowerCase() === '0x2594222d35d2a6366f82df6d0d421976e0b745f0';
 export const TOKEN = (process.env.NEXT_PUBLIC_TOKEN_ADDRESS ?? deployment.token) as `0x${string}`;
 export const UNDERLYING = (process.env.NEXT_PUBLIC_UNDERLYING_ADDRESS ?? deployment.underlying) as `0x${string}`;
 export const DEPLOYED_AT_BLOCK = BigInt(deployment.deployedAtBlock);
@@ -49,7 +50,7 @@ export const txUrl = (h: string) => `${EXPLORER}/tx/${h}`;
 export const addrUrl = (a: string) => `${EXPLORER}/address/${a}`;
 
 export const DECIMALS = 6;
-export const toUnits = (dollars: number | string) => BigInt(Math.round(Number(dollars) * 10 ** DECIMALS));
+export const toUnits = (dollars: number | string) => parseUnits(String(dollars || 0), DECIMALS);
 export const fromUnits = (v: bigint) => Number(v) / 10 ** DECIMALS;
 export const money = (v: bigint | number, opts: { cents?: boolean } = {}) => {
   const n = typeof v === 'bigint' ? fromUnits(v) : v;

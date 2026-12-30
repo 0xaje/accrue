@@ -65,7 +65,8 @@ export function RevenueProofs({ merchant }: { merchant: Address }) {
           actions.proveRevenue(tx, toUnits(amount), isAddress(audience) ? (audience as Address) : zeroAddress, purpose.trim().slice(0, 80));
         }}
       >
-        <Field label="What is it for?" maxLength={80} value={purpose} onChange={(e) => setPurpose(e.target.value)} required />
+        <p className="text-sm text-muted">Anyone can see this purpose, audience, threshold and result permanently. Multiple proofs can narrow your revenue range.</p>
+          <Field label="What is it for?" maxLength={80} value={purpose} onChange={(e) => setPurpose(e.target.value)} required />
         <Field label="Prove revenue is at least" prefix="$" type="number" min="1" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} required />
         <div className="sm:col-span-2">
           <Field

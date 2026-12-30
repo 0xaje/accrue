@@ -1,6 +1,6 @@
 'use client';
 
-import { Lock, ShieldCheck } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 import { isAddress, type Address } from 'viem';
@@ -23,7 +23,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ merchant: s
   const tx = useTx();
   const setup = useTokenSetup(tx.address);
   const [amount, setAmount] = useState('12.50');
-  const [paid, setPaid] = useState<{ amount: string; hash?: string }>();
+  const [paid, setPaid] = useState<{ hash: string }>();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -41,15 +41,13 @@ export default function CheckoutPage({ params }: { params: Promise<{ merchant: s
         <div className="px-6 py-6">
           {paid ? (
             <div className="text-center">
-              <ShieldCheck className="mx-auto size-10 text-ok" />
-              <p className="mt-3 font-display text-3xl">Paid {money(toUnits(paid.amount))}</p>
-              <p className="mt-2 text-ink-2">
-                On BNB Chain, this payment is a ciphertext. Only you and {m.data?.name} can read the amount.
-              </p>
+              <Lock className="mx-auto size-9 text-gold-ink" />
+              <p className="mt-3 font-display text-3xl">Recorded · amount unverified</p>
+              <p className="mt-2 text-ink-2">Open the receipt and unseal the amount before handing over goods. A valid transaction can move zero dollars.</p>
               {paid.hash && (
                 <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm">
                   <Link className="font-medium underline decoration-gold decoration-2 underline-offset-4" href={`/receipt/${paid.hash}`}>
-                    View your receipt
+                    Verify amount on receipt
                   </Link>
                   <a className="underline underline-offset-4" href={txUrl(paid.hash)} target="_blank" rel="noreferrer">
                     BscScan
@@ -71,7 +69,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ merchant: s
               onSubmit={async (e) => {
                 e.preventDefault();
                 const r = await actions.pay(tx, merchant as Address, toUnits(amount), `Pay ${m.data?.name ?? 'merchant'} (encrypted)`);
-                if (r) setPaid({ amount, hash: r.hash });
+                if (r) setPaid({ hash: r.hash });
               }}
             >
               <div className="flex flex-wrap gap-2">

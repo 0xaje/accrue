@@ -1,3 +1,21 @@
+# V2 safety and test boundaries
+
+Testnet software with mock assets. No independent audit. See PRIVACY.md for the complete role model.
+
+| Invariant | Local coverage |
+|---|---|
+| A mined payment may have moved zero | Contract records the returned amount. The web receipt reports a zero result explicitly. |
+| Only funded wallets improve eligibility | Repeated, zero and later funded transfers are tested. |
+| Lenders have no direct changing debt access | The suite checks requests, successive debt handles, escrow, principal and settlement. |
+| Paid borrowers cannot be marked defaulted | The suite exercises missing, stale and contradictory proofs and a valid unpaid maturity. |
+| Auditors get one rolling snapshot | The suite checks permissions on live totals and later sales. |
+| A failed delivery is recoverable | A mock short transfer tests recipient-only recovery and a second retry. |
+| Invoice references cannot be reused | The pilot checks provider authorization, payer binding, replay and independent ledgers. |
+
+Residual risks include public metadata, repeated comparison inference, legitimate access across several roles, sales diverted elsewhere, provider trust, simulator budget, RPC availability and KMS latency. Read the release checklist before any new testnet demo. No production financial use.
+
+## Historical v1 assessment · superseded for v2
+
 # Security
 
 What Accrue defends against, how, and which test proves it. Every row below has a test in `contracts/test/Accrue.ts` (34 tests, all passing) unless it says otherwise. This is a hackathon build on testnet: it has **not** had an independent audit.

@@ -1,3 +1,14 @@
+# V2 decisions · 30 December 2026
+
+- Keep debt and requests merchant-only. Principal remains available to the financing party. The updated balance would otherwise disclose individual repayment amounts.
+- Count positive funded wallets once under encryption. Preserve lifetime submitters as public metadata. Keep processor-authorized invoices in a separate pilot with an immutable provider.
+- Resolve maturity with the signed, current zero-debt comparison. Every mutation clears the stored comparison. Use one floor on the remaining fraction for exact milestone tests.
+- Give auditors a separate rolling snapshot. The mock reproduced handle aliasing when accumulated values had identical inputs. The dedicated output prevents sharing the lifetime accumulator.
+- Carry undelivered merchant proceeds and residual claims as encrypted recipient credits. Settlement is final even when a delivery retry remains.
+- Preserve v1 evidence and prevent writes to v1 through this client. The next release requires a new testnet address and fresh measurement.
+
+## Historical v1 decisions · superseded where they conflict with v2
+
 # Decision log
 
 Newest last. Each entry: what we chose, what we rejected, why.

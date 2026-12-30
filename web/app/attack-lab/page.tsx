@@ -13,7 +13,7 @@ import { ACCRUE, chain, short, txUrl } from '@/lib/config';
 import { accrueAbi } from '@/lib/generated';
 import { useLoans, useMerchant, useMerchants } from '@/lib/hooks';
 
-type Outcome = { blocked: boolean; detail: string; ref?: string };
+type Outcome = { blocked: boolean | null; detail: string; ref?: string };
 
 function useSimulate() {
   const client = usePublicClient({ chainId: chain.id })!;
@@ -24,7 +24,11 @@ function useSimulate() {
       await client.simulateContract({ address: ACCRUE, abi: accrueAbi, functionName: functionName as any, args: args as any, account: address });
       return { blocked: false, detail: 'The call would have succeeded — please report this.' };
     } catch (e) {
-      return { blocked: true, detail: explainError(e) };
+      const name = (e as {cause?: {data?: {errorName?: string}}})?.cause?.data?.errorName;
+      const expected = functionName === 'requestAdvance' ? ['LoanOutstanding', 'CooldownActive']
+        : functionName === 'pay' ? (args[0] === address ? ['SelfPayment'] : ['SenderNotAllowedToUseHandle', 'InvalidInputProof'])
+        : ['InvalidKMSSignatures', 'KMSInvalidSigner', 'SignaturesVerificationFailed'];
+      return { blocked: name && expected.includes(name) ? true : null, detail: explainError(e) };
     }
   };
 }
@@ -47,10 +51,10 @@ function Attack({ n, title, story, children }: { n: number; title: string; story
 function Result({ r }: { r?: Outcome }) {
   if (!r) return null;
   return (
-    <div className={`mt-3 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm ${r.blocked ? 'border-ok/30 bg-ok-soft text-ok' : 'border-no/30 bg-no-soft text-no'}`}>
-      <ShieldCheck className="mt-0.5 size-4 shrink-0" />
+    <div className={`mt-3 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm ${r.blocked === null ? 'border-line bg-paper-2 text-muted' : r.blocked ? 'border-ok/30 bg-ok-soft text-ok' : 'border-no/30 bg-no-soft text-no'}`}>
+      {r.blocked && <ShieldCheck className="mt-0.5 size-4 shrink-0" />}
       <span>
-        <b>{r.blocked ? 'Blocked.' : 'Not blocked!'}</b> {r.detail}
+        <b>{r.blocked === null ? 'Inconclusive.' : r.blocked ? 'Expected refusal.' : 'Unexpected success!'}</b> {r.detail}
         {r.ref && (
           <>
             {' '}
@@ -80,7 +84,7 @@ export default function AttackLab() {
     setBusy(n);
     setR((x) => ({ ...x, [n]: undefined }));
     setR((x) => ({ ...x, [n]: undefined }));
-    const out = await fn().catch((e) => ({ blocked: true, detail: explainError(e) }));
+    const out = await fn().catch((e) => ({ blocked: null, detail: explainError(e) }));
     setR((x) => ({ ...x, [n]: out }));
     setBusy(undefined);
   }
@@ -95,11 +99,12 @@ export default function AttackLab() {
         return false;
       }
     });
-    if (!payLog) return { blocked: true, detail: 'No recent payment on-chain to copy. Make one at a checkout first.' };
+    if (!payLog) return { blocked: null, detail: 'No recent payment on-chain to copy. Make one at a checkout first.' };
     const tx = await historyClient.getTransaction({ hash: payLog.transactionHash });
     const decoded = decodeFunctionData({ abi: accrueAbi, data: tx.input });
-    if (decoded.functionName !== 'pay') return { blocked: true, detail: 'That transaction was not a direct payment; try again after one.' };
+    if (decoded.functionName !== 'pay') return { blocked: null, detail: 'That transaction was not a direct payment; try again after one.' };
     const [merchant, handle, proof] = decoded.args as [Address, Hex, Hex];
+    if (tx.from.toLowerCase() === address?.toLowerCase() || String(merchant).toLowerCase() === address?.toLowerCase()) return {blocked:null,detail:'Choose an unrelated wallet.'};
     const out = await simulate('pay', [merchant, handle, proof]);
     return { ...out, detail: `Replaying ${short(tx.from)}’s encrypted payment from your wallet: ${out.detail} The input proof is bound to the original sender.`, ref: tx.hash };
   }
@@ -136,7 +141,7 @@ export default function AttackLab() {
             <Crosshair className="size-4" /> Pay my own address
           </Button>
           <Result r={r[3]} />
-          <p className="mt-2 text-xs text-muted">Other wallets you control still count as payers, so offers can require a minimum of distinct customers, and every fake sale costs you its repayment share.</p>
+          <p className="mt-2 text-xs text-muted">Distinct funded wallets do not prove independent customers. An unregistered address cannot test self-payment.</p>
         </Attack>
 
         <Attack n={4} title="Draw twice / skip the queue" story="Ask for a second advance while one is open, or hammer the request button to probe your limit bit by bit.">
@@ -179,7 +184,7 @@ export default function AttackLab() {
                   return { ...o, detail: `Forging “yes” for revenue proof #${id}: ${o.detail}` };
                 }
                 return {
-                  blocked: true,
+                  blocked: null,
                   detail:
                     'Nothing is waiting for a public answer right now (no pending decision, open advance or unrevealed proof), so there is nothing to forge. Request an advance or a revenue proof, then try again; contract tests cover this case too.',
                 };

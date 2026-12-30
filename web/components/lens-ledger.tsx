@@ -57,8 +57,8 @@ export function LensLedger() {
                 exit={{ opacity: 0 }}
                 className="flex items-center justify-between gap-3 py-3 text-sm"
               >
-                <span className="text-[#d9d2bf]">{lens === 'Lender' ? 'A customer' : r.who}</span>
-                {lens === 'Merchant' || lens === 'Auditor' ? (
+                <span className="text-[#d9d2bf]">{r.who}</span>
+                {lens === 'Merchant' ? (
                   <span className="font-display text-lg text-white tabular-nums">${r.amount.toFixed(2)}</span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 font-mono text-xs">
@@ -86,7 +86,7 @@ export function LensLedger() {
             {lens === 'Public' ? (
               <p className="mt-1 text-[#d9d2bf]">Approved: <span className="text-gold">yes</span> · 1 bit</p>
             ) : lens === 'Lender' ? (
-              <p className="mt-1 text-[#d9d2bf]">Qualifies ✓ · owed <span className="text-white">$432</span></p>
+              <p className="mt-1 text-[#d9d2bf]">Qualifies ✓ · principal <span className="text-white">$400</span></p>
             ) : lens === 'Auditor' ? (
               <p className="mt-1 text-[#d9d2bf]">Read-only · granted by the merchant</p>
             ) : (

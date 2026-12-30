@@ -29,7 +29,7 @@ export default function LenderPage() {
       <Eyebrow>Lender desk{tx.address ? ` · ${short(tx.address)}` : ''}</Eyebrow>
       <H1 className="mt-3">Lend to real sales you never have to see.</H1>
       <p className="mt-4 max-w-2xl text-lg text-ink-2">
-        You set the rules in public. Accrue enforces them on encrypted revenue. You learn what you need — approved, owed, milestones — and nothing
+        You set the rules in public. Accrue enforces them on encrypted revenue. You learn what you need — principal, decisions, milestones — and nothing
         about the business’s books.
       </p>
 
@@ -103,8 +103,8 @@ function CreateOffer() {
         <Field label="Share of each sale that repays" type="number" min="1" max="50" value={f.share} onChange={set('share')} hint="1–50%" />
         <Field label="Flat fee" type="number" min="0" max="50" step="0.5" value={f.fee} onChange={set('fee')} hint="% of the advance" />
         <Field label="Minimum 30-day revenue" prefix="$" type="number" min="0" value={f.minRev} onChange={set('minRev')} hint="Checked on ciphertext. You never see the real figure." />
-        <Field label="Minimum distinct customers" type="number" min="0" value={f.payers} onChange={set('payers')} hint="Public anti-wash-trading rule." />
-        <Field label="Term (days)" type="number" min="1" value={f.term} onChange={set('term')} hint="After this you may mark it defaulted." />
+        <Field label="Minimum funded wallets" type="number" min="0" value={f.payers} onChange={set('payers')} hint="Private check of lifetime wallets with a positive transfer. Wallets are not verified buyers." />
+        <Field label="Term (days)" type="number" min="1" value={f.term} onChange={set('term')} hint="After maturity, verify the current debt before closing." />
         <div className="flex items-end">
           <Button variant="gold" type="submit" className="w-full">Publish offer</Button>
         </div>
@@ -125,7 +125,7 @@ function OfferCard({ offer }: { offer: Offer }) {
           <p className="font-display text-2xl">{offer.label || `Offer #${offer.id}`}</p>
           <p className="mt-1 text-sm text-muted">
             #{offer.id.toString()} · {(offer.advanceBps / 10_000).toLocaleString()}× revenue · cap {money(offer.maxAdvance, { cents: false })} ·{' '}
-            {bps(offer.repayBps)} of sales · {bps(offer.feeBps)} fee · ≥{offer.minPayers} customers · ≥{money(offer.minRevenue, { cents: false })}/30d ·{' '}
+            {bps(offer.repayBps)} of sales · {bps(offer.feeBps)} fee · ≥{offer.minPayers} funded wallets · ≥{money(offer.minRevenue, { cents: false })}/30d ·{' '}
             {offer.termDays}d
           </p>
         </div>

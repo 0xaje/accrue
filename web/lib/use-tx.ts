@@ -7,7 +7,7 @@ import type { Abi, Address, Hex } from 'viem';
 import { useAccount, usePublicClient, useSwitchChain, useWriteContract } from 'wagmi';
 
 import { explainError } from './accrue-client';
-import { ACCRUE, RECEIPT_TIMEOUT_MS, chain } from './config';
+import { LEGACY, ACCRUE, RECEIPT_TIMEOUT_MS, chain } from './config';
 
 export type Phase = 'idle' | 'encrypting' | 'signing' | 'mining' | 'revealing' | 'done' | 'error';
 
@@ -97,6 +97,9 @@ export function useTx() {
       hashRef.current = undefined;
       try {
         if (!address) throw new Error('Connect a wallet first.');
+        if (LEGACY) throw new Error('Archived testnet. Open the judge replay or connect a v2 deployment.');
+        const version = await client!.readContract({address: ACCRUE, abi: [{type:'function', name:'VERSION', stateMutability:'view', inputs:[], outputs:[{type:'uint256'}]}] as const, functionName:'VERSION'});
+        if (version !== 2n) throw new Error('Unsupported deployment.');
         const result = await fn({ send, setPhase });
         setPhase('done');
         push({ id: crypto.randomUUID(), at: Date.now(), label, hash: hashRef.current, ok: true, account: address });
@@ -110,7 +113,7 @@ export function useTx() {
         return undefined;
       }
     },
-    [address, qc, send],
+    [address, qc, send, client],
   );
 
   return { sdk, address, client, run, send, phase, setPhase, hash, error, reset: () => (setPhase('idle'), setError(undefined)) };

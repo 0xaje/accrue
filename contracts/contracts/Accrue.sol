@@ -20,6 +20,8 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
     // ───────────────────────────── Types ─────────────────────────────
 
+    uint256 public constant VERSION = 2;
+
     enum LoanStatus {
         None,
         Pending, // disbursed (or zeroed) under encryption, awaiting public reveal of the decision bit
@@ -32,7 +34,8 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
     struct Merchant {
         bool registered;
         string name;
-        uint32 payerCount;
+        uint32 payerCount; // public lifetime submitters, including zero transfers
+        euint64 fundedPayers; // lifetime distinct wallets with positive movement
         uint64 paymentCount;
         uint64 lastDay;
         uint64 completedLoans;
@@ -53,7 +56,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         uint16 advanceBps; // max advance as a share of rolling revenue (10_000 = 1x)
         uint16 repayBps; // share of each sale that repays the advance
         uint16 feeBps; // flat fee on principal (800 = 8%)
-        uint32 minPayers; // distinct paying customers required (public anti-wash rule)
+        uint32 minPayers; // distinct funded wallets required, checked privately
         uint32 termDays; // after this, the lender may mark an unpaid loan defaulted
         uint64 minRevenue; // rolling revenue threshold, in token base units (checked under encryption)
         uint64 maxAdvance; // absolute cap per advance, in token base units
@@ -88,10 +91,14 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
     uint32 public immutable windowDays;
     uint64 public immutable applicationCooldown;
 
+    mapping(address => mapping(address => ebool)) private _funded;
     mapping(address => Merchant) private _merchants;
     mapping(address => mapping(uint256 => Bucket)) private _buckets;
     mapping(address => mapping(address => bool)) public hasPaid;
     mapping(address => address[]) private _auditors;
+    struct Snapshot { euint64 rolling; uint64 at; }
+    mapping(address => mapping(address => Snapshot)) public auditorSnapshot;
+    mapping(address => euint64) public pendingPayout;
     address[] private _merchantList;
 
     Offer[] private _offers; // id = index + 1
@@ -170,7 +177,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
     error NotMerchant();
     error OfferInactive();
     error LoanOutstanding();
-    error NotEnoughPayers(uint32 have, uint32 need);
+    error MissingSettlement();
     error CooldownActive(uint64 availableAt);
     error WrongStatus(LoanStatus status);
     error TermNotOver(uint64 endsAt);
@@ -211,7 +218,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
     /// @notice Pay a merchant. The caller must have made Accrue an operator on the confidential token.
     /// @dev The amount stays encrypted end to end. If the payer's balance is insufficient, ERC-7984 moves an
     ///      encrypted zero; Accrue only ever books the amount that actually moved.
-    function pay(address merchant, externalEuint64 encAmount, bytes calldata inputProof) external nonReentrant {
+    function pay(address merchant, externalEuint64 encAmount, bytes calldata inputProof) public virtual nonReentrant {
         Merchant storage m = _merchants[merchant];
         if (!m.registered) revert NotRegistered();
         if (msg.sender == merchant) revert SelfPayment();
@@ -225,6 +232,15 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         euint64 moved = token.confidentialTransferFrom(msg.sender, address(this), requested);
 
         _bookRevenue(merchant, m, moved);
+        // A zero transfer may create a receipt but cannot qualify a wallet.
+        ebool beforePaid = _funded[merchant][msg.sender];
+        ebool positive = FHE.gt(moved, uint64(0));
+        ebool firstPositive = FHE.and(positive, FHE.not(beforePaid));
+        ebool nowPaid = FHE.or(beforePaid, positive);
+        _funded[merchant][msg.sender] = nowPaid;
+        FHE.allowThis(nowPaid);
+        m.fundedPayers = FHE.add(m.fundedPayers, FHE.asEuint64(firstPositive));
+        FHE.allowThis(m.fundedPayers);
 
         euint64 toMerchant = moved;
         if (loanId != 0) {
@@ -242,7 +258,9 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         }
 
         FHE.allowTransient(toMerchant, address(token));
-        token.confidentialTransfer(merchant, toMerchant);
+        euint64 delivered = token.confidentialTransfer(merchant, toMerchant);
+        // Keep any undelivered net proceeds as a merchant-only liability.
+        _credit(merchant, FHE.sub(toMerchant, delivered));
 
         bool first = !hasPaid[merchant][msg.sender];
         if (first) {
@@ -267,17 +285,26 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         emit PaymentReceived(merchant, msg.sender, m.paymentCount, moved, first);
     }
 
-    /// @notice Let an auditor (e.g. an accountant) decrypt this merchant's revenue figures from now on.
-    /// @dev ACL grants cannot be withdrawn: a revoked auditor keeps access to figures already shared, but not to
-    ///      any figure computed after revocation.
+    /// @notice Disclose a single rolling total. Older snapshot grants are permanent.
     function grantAuditor(address auditor) external {
         Merchant storage m = _requireMerchant(msg.sender);
         address[] storage list = _auditors[msg.sender];
-        for (uint256 i; i < list.length; ++i) if (list[i] == auditor) return;
-        if (list.length >= MAX_AUDITORS) revert TooManyAuditors();
-        list.push(auditor);
-        FHE.allow(m.rolling, auditor);
-        FHE.allow(m.lifetime, auditor);
+        if (auditor == address(0) || auditor == msg.sender) revert InvalidTerms();
+        bool listed;
+        for (uint256 i; i < list.length; ++i) if (list[i] == auditor) listed = true;
+        if (!listed) {
+            if (list.length >= MAX_AUDITORS) revert TooManyAuditors();
+            list.push(auditor);
+        }
+        _advance(msg.sender, m);
+        _shareRevenue(msg.sender, m);
+        // Rolling and lifetime can share a handle when their inputs coincide.
+        // Grant a dedicated output only, never the original accumulator.
+        euint64 snapshot = FHE.add(m.rolling, uint64(0));
+        FHE.allowThis(snapshot);
+        FHE.allow(snapshot, msg.sender);
+        FHE.allow(snapshot, auditor);
+        auditorSnapshot[msg.sender][auditor] = Snapshot(snapshot, uint64(block.timestamp));
         _touch();
         emit AuditorGranted(msg.sender, auditor);
     }
@@ -322,7 +349,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
             repayBps > 5_000 ||
             feeBps > 5_000 ||
             termDays == 0 ||
-            maxAdvance == 0 ||
+            maxAdvance == 0 || maxAdvance > type(uint64).max / 2 ||
             bytes(label).length > 64
         ) revert InvalidTerms();
         Offer storage o = _offers.push();
@@ -403,7 +430,6 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         if (!o.active) revert OfferInactive();
         if (o.lender == msg.sender) revert SelfPayment();
         if (m.activeLoanId != 0) revert LoanOutstanding();
-        if (m.payerCount < o.minPayers) revert NotEnoughPayers(m.payerCount, o.minPayers);
         uint64 nextAllowed = m.lastApplicationAt == 0 ? 0 : m.lastApplicationAt + applicationCooldown;
         if (block.timestamp < nextAllowed) revert CooldownActive(nextAllowed);
         m.lastApplicationAt = uint64(block.timestamp);
@@ -419,6 +445,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
             FHE.and(FHE.ge(m.rolling, o.minRevenue), FHE.le(requested, limit)),
             FHE.and(FHE.le(requested, o.liquidity), FHE.gt(requested, uint64(0)))
         );
+        ok = FHE.and(ok, FHE.ge(m.fundedPayers, uint64(o.minPayers)));
         euint64 principal = FHE.select(ok, requested, FHE.asEuint64(0));
         FHE.allowTransient(principal, address(token));
         euint64 sent = token.confidentialTransfer(msg.sender, principal);
@@ -436,7 +463,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         loan.principal = sent;
         loan.owed = FHE.mulDiv(sent, uint64(BPS + o.feeBps), BPS);
         loan.escrow = FHE.asEuint64(0);
-        loan.approved = FHE.makePubliclyDecryptable(ok);
+        loan.approved = FHE.makePubliclyDecryptable(FHE.and(ok, FHE.eq(sent, requested)));
         FHE.allowThis(loan.approved);
         _shareLoan(loan, o.lender);
 
@@ -481,6 +508,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
     function requestSettlement(uint256 loanId) external {
         Loan storage loan = _requireLoan(loanId);
         if (loan.status != LoanStatus.Active) revert WrongStatus(loan.status);
+        if (ebool.unwrap(loan.settled) != bytes32(0)) return;
         loan.settled = FHE.makePubliclyDecryptable(FHE.eq(loan.owed, uint64(0)));
         FHE.allowThis(loan.settled);
         _touch();
@@ -509,11 +537,9 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         if (loan.status != LoanStatus.Active) revert WrongStatus(loan.status);
         uint16 bit = _milestoneBit(pct);
         if (loan.milestonesReached & bit != 0) revert InvalidMilestone();
-        // repaid / (repaid + owed) >= pct  <=>  escrow * (BPS - pct) >= owed * pct  (all in BPS)
-        ebool reached = FHE.ge(
-            FHE.mulDiv(loan.escrow, uint64(BPS - pct), BPS),
-            FHE.mulDiv(loan.owed, uint64(pct), BPS)
-        );
+        // escrow >= ceil(total * pct / BPS), without two independent floors.
+        euint64 total = FHE.add(loan.escrow, loan.owed);
+        ebool reached = FHE.le(loan.owed, FHE.mulDiv(total, uint64(BPS - pct), BPS));
         loan.milestone = FHE.makePubliclyDecryptable(reached);
         loan.milestonePct = pct;
         FHE.allowThis(loan.milestone);
@@ -533,13 +559,15 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
     }
 
     /// @notice After the term, the lender may close an unpaid loan as defaulted and claim the escrow so far.
-    function markDefault(uint256 loanId) external {
+    function markDefault(uint256 loanId, bytes calldata decryptionProof) external {
         Loan storage loan = _requireLoan(loanId);
         Offer storage o = _offers[loan.offerId - 1];
         if (msg.sender != o.lender) revert NotLender();
         if (loan.status != LoanStatus.Active) revert WrongStatus(loan.status);
         uint64 endsAt = loan.openedAt + uint64(o.termDays) * dayLength;
         if (block.timestamp < endsAt) revert TermNotOver(endsAt);
+        if (ebool.unwrap(loan.settled) == bytes32(0)) revert MissingSettlement();
+        _verify(ebool.unwrap(loan.settled), abi.encode(false), decryptionProof);
         loan.status = LoanStatus.Defaulted;
         _merchants[loan.merchant].activeLoanId = 0;
         _touch();
@@ -558,6 +586,8 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         FHE.allowTransient(amount, address(token));
         euint64 sent = token.confidentialTransfer(o.lender, amount);
         loan.escrow = FHE.sub(amount, sent); // rule 4: record only what moved (zero in practice)
+        _credit(o.lender, loan.escrow);
+        loan.escrow = FHE.asEuint64(0);
         FHE.allowThis(loan.escrow);
         FHE.allow(loan.escrow, loan.merchant);
         FHE.allowThis(sent);
@@ -599,6 +629,26 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         p.result = result;
         _touch();
         emit ProofRevealed(proofId, p.merchant, result);
+    }
+
+    function _credit(address account, euint64 amount) internal {
+        euint64 credit = FHE.add(pendingPayout[account], amount);
+        pendingPayout[account] = credit;
+        FHE.allowThis(credit);
+        FHE.allow(credit, account);
+    }
+
+    /// @notice Retry any net proceeds that the token did not deliver.
+    function retryPayout() external nonReentrant {
+        euint64 amount = pendingPayout[msg.sender];
+        if (!FHE.isInitialized(amount)) revert InvalidTerms();
+        FHE.allowTransient(amount, address(token));
+        euint64 sent = token.confidentialTransfer(msg.sender, amount);
+        euint64 remaining = FHE.sub(amount, sent);
+        pendingPayout[msg.sender] = remaining;
+        FHE.allowThis(remaining);
+        FHE.allow(remaining, msg.sender);
+        _touch();
     }
 
     function proofCount() external view returns (uint256) {
@@ -655,7 +705,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         );
     }
 
-    /// @notice Encrypted revenue handles. Only the merchant and their auditors can decrypt them.
+    /// @notice Encrypted revenue handles. Merchant-only accumulators. Auditors receive a separate snapshot.
     function revenueHandles(address merchant) external view returns (euint64 rolling, euint64 lifetime) {
         Merchant storage m = _merchants[merchant];
         return (m.rolling, m.lifetime);
@@ -843,14 +893,11 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         FHE.allowThis(m.lifetime);
         FHE.allow(m.rolling, merchant);
         FHE.allow(m.lifetime, merchant);
-        address[] storage list = _auditors[merchant];
-        for (uint256 i; i < list.length; ++i) {
-            FHE.allow(m.rolling, list[i]);
-            FHE.allow(m.lifetime, list[i]);
-        }
     }
 
     function _shareLoan(Loan storage loan, address lender) internal {
+        // Every debt mutation invalidates pending repayment checks.
+        loan.settled = ebool.wrap(bytes32(0));
         FHE.allowThis(loan.requested);
         FHE.allowThis(loan.principal);
         FHE.allowThis(loan.owed);
@@ -859,9 +906,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
         FHE.allow(loan.principal, loan.merchant);
         FHE.allow(loan.owed, loan.merchant);
         FHE.allow(loan.escrow, loan.merchant);
-        FHE.allow(loan.requested, lender);
         FHE.allow(loan.principal, lender);
-        FHE.allow(loan.owed, lender);
     }
 
     function _verify(bytes32 handle, bytes memory cleartext, bytes calldata proof) internal {

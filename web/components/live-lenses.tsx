@@ -10,12 +10,13 @@ import { money, short } from '@/lib/config';
 import { useMerchant, useMerchants } from '@/lib/hooks';
 import { useBulkUnseal, usePayments } from '@/lib/payments';
 
+import { Snapshot } from './snapshot';
 import { Button, Card, Empty, Eyebrow, cx } from './ui';
 
 const LENSES = [
   { key: 'merchant', label: 'Merchant', rule: 'Sees every amount. Only their own wallet can unseal them.' },
   { key: 'auditor', label: 'Auditor', rule: 'Sees revenue totals only if the merchant granted their wallet access.' },
-  { key: 'lender', label: 'Lender', rule: 'Never sees single sales. Sees only the loan it funded: principal, amount owed, yes/no answers.' },
+  { key: 'lender', label: 'Lender', rule: 'V2 shares principal and verified milestones. V1 also exposes changing debt.' },
   { key: 'public', label: 'Public', rule: 'Sees who paid whom and when. Amounts are ciphertext handles.' },
 ] as const;
 type Lens = (typeof LENSES)[number]['key'];
@@ -27,7 +28,7 @@ export function LiveLenses() {
   const [pick, setPick] = useState<Address>();
   const target = pick ?? list[0]?.address;
   const m = useMerchant(target);
-  const payments = usePayments(target);
+  const payments = usePayments(target, 6);
   const rows = (payments.data ?? []).slice(0, 6);
   const [lens, setLens] = useState<Lens>('public');
   const { address } = useAccount();
@@ -79,7 +80,10 @@ export function LiveLenses() {
       </div>
       <p className="mt-3 text-[15px] font-medium">{rule.rule}</p>
 
-      <div className="mt-4 overflow-hidden rounded-2xl border border-line">
+      <p className="text-sm text-muted">Tabs change the display only. Your wallet determines access.</p>
+      {lens === 'auditor' ? <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <Snapshot merchant={target} />
+      </div> : <div className="mt-4 overflow-hidden rounded-2xl border border-line">
         <div className="flex items-center justify-between bg-sealed px-4 py-2.5 text-[#d9d2bf]">
           <span className="font-mono text-xs uppercase tracking-widest">{m.data?.name} · latest payments</span>
           <span className="text-xs">{m.data?.paymentCount} in total</span>
@@ -90,12 +94,12 @@ export function LiveLenses() {
             return (
               <li key={`${p.merchant}-${p.index}`} className="flex items-center justify-between gap-3 px-4 py-3">
                 <span className="text-sm">
-                  {lens === 'lender' ? 'A customer' : <span className="font-mono">{short(p.payer)}</span>}
+                  {<span className="font-mono">{short(p.payer)}</span>}
                   <span className="ml-2 text-muted">{p.at ? new Date(p.at * 1000).toLocaleDateString() : ''}</span>
                 </span>
                 {lens === 'lender' ? (
                   <span className="text-sm text-muted">not visible to lenders</span>
-                ) : v !== undefined && (lens === 'merchant' || lens === 'auditor') ? (
+                ) : v !== undefined && lens === 'merchant' ? (
                   <span className="font-display text-lg tabular-nums">{money(v)}</span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-md bg-sealed px-2 py-0.5 font-mono text-[11px] text-[#d9d2bf]">
@@ -106,9 +110,9 @@ export function LiveLenses() {
             );
           })}
         </ul>
-      </div>
+      </div>}
 
-      {(lens === 'merchant' || lens === 'auditor') && (
+      {lens === 'merchant' && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button variant="ghost" onClick={() => unseal(rows.map((p) => p.amount))} loading={state === 'working'} disabled={!address}>
             <Eye className="size-4" /> Try to unseal with my wallet
@@ -124,10 +128,10 @@ export function LiveLenses() {
       )}
       {state === 'error' && (
         <p className="mt-3 flex items-start gap-2 rounded-xl border border-no/30 bg-no-soft px-3 py-2.5 text-sm text-no">
-          <ShieldX className="mt-0.5 size-4 shrink-0" /> Refused: {explainError(new Error(error))}
+          <ShieldX className="mt-0.5 size-4 shrink-0" /> Unseal result: {explainError(new Error(error))}
         </p>
       )}
-      <p className="mt-3 text-xs text-muted">Single payments are readable by the merchant and the paying customer only; auditors get the revenue totals.</p>
+      <p className="mt-3 text-xs text-muted">Single payments are readable by the merchant and the paying customer only; auditors receive rolling snapshots on v2.</p>
     </Card>
   );
 }

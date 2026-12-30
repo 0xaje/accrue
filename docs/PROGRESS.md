@@ -1,3 +1,9 @@
+# V2 progress · 30 December 2026
+
+Local release candidate. Contract changes, standalone invoice pilot, receipt verification, scoped snapshots, repayment planner, replay, UI checks and deployment runner are implemented. See RELEASE.md for testnet and partner work. Wallets, publication credentials and new deployment evidence are not included.
+
+## Archived v1 progress
+
 # Progress
 
 ## Done and verified

@@ -22,13 +22,15 @@ export default function DemoPage() {
   const [sim, setSim] = useState<{ busy: boolean; msg?: string; ok?: boolean }>({ busy: false });
   useEffect(() => setMounted(true), []);
 
-  const minPayers = Math.min(...(offers.data ?? []).filter((o) => o.active).map((o) => o.minPayers), 2);
+  const starter = offers.data?.find(o => o.active && o.label === 'Starter capital' && o.lender.toLowerCase() !== tx.address?.toLowerCase());
+  const minPayers = starter?.minPayers ?? 2;
   const myLoans = (loans.data ?? []).filter((l) => l.merchant.toLowerCase() === tx.address?.toLowerCase());
+  const approved = [...myLoans].reverse().find(l => l.offerId === starter?.id && (l.status === 'Active' || l.status === 'Repaid'));
   const steps = [
     {
-      title: 'Get test dollars and allow Accrue',
+      title: 'Initialize a test balance and grant permission',
       body: 'Free test USDC, shielded into confidential dollars by Zama. Then allow Accrue to move them for you.',
-      done: !!setup.data?.isOperator,
+      done: !!setup.data?.isOperator && !!setup.data.balanceHandle && BigInt(setup.data.balanceHandle) !== 0n,
       href: undefined as string | undefined,
     },
     {
@@ -38,28 +40,31 @@ export default function DemoPage() {
       href: '/merchant',
     },
     {
-      title: `Get paid by ${minPayers} different customers`,
-      body: 'Use the simulated customers below, or pay yourself from a second wallet through your checkout link. Each amount is encrypted.',
+      title: `Record submissions from ${minPayers} wallets`,
+      body: 'Use the testnet simulator twice. This step counts submitting wallets. Only positive transfers qualify under the private check.',
       done: (me.data?.payerCount ?? 0) >= minPayers,
       progress: me.data?.registered
         ? (me.data?.payerCount ?? 0) >= minPayers
-          ? `${me.data?.payerCount} customers (${minPayers} needed)`
-          : `${me.data?.payerCount ?? 0} of ${minPayers} customers`
+          ? `${me.data?.payerCount} wallets (${minPayers} needed)`
+          : `${me.data?.payerCount ?? 0} of ${minPayers} wallets`
         : undefined,
       href: '/merchant',
     },
     {
       title: 'Prove your revenue without showing it',
-      body: 'On your desk, create a proof for a landlord: “revenue ≥ $X”. The world sees yes or no, never the figure.',
-      done: (proofs.data ?? []).some((p) => p.revealed),
+      body: 'On your desk, create a proof for a landlord: “revenue ≥ $10”. The world sees yes or no, never the figure.',
+      done: (proofs.data ?? []).some((p) => p.revealed && p.result && p.threshold >= 10000000n),
       href: '/merchant',
     },
     {
       title: 'Request an advance',
-      body: 'Ask a lender for working capital. Your revenue, the limit and your request are checked under encryption.',
-      done: myLoans.length > 0,
+      body: 'Select Starter capital, request $5 and reveal the decision. A rejection or pending request leaves this step open.',
+      done: !!approved,
+      progress: starter ? 'Offer #' + starter.id + ' · availability depends on private liquidity' : 'No active Starter capital offer. Use the recorded replay.',
       href: '/merchant',
     },
+    {title:'Repay and settle',body:'Route later test sales through your checkout. Unseal the debt, then prove it is zero.',done:approved?.status === 'Repaid',href:'/merchant'},
+    {title:'Verify lender collection',body:'The lender collects the escrow. You can check the public status without signing.',done:!!approved?.lenderClaimed,href:'/public'},
   ];
   const next = steps.findIndex((s) => !s.done);
 
@@ -69,7 +74,7 @@ export default function DemoPage() {
       const r = await fetch('/api/simulate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ merchant: tx.address }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? 'Simulator failed');
-      setSim({ busy: false, ok: true, msg: `Simulated customer ${j.customer} paid you an encrypted amount.` });
+      setSim({ busy: false, ok: true, msg: `Simulator ${j.customer} submitted a transaction. Check the payment record.` });
       me.refetch();
     } catch (e) {
       setSim({ busy: false, ok: false, msg: (e as Error).message });
@@ -78,10 +83,11 @@ export default function DemoPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-      <Eyebrow>Guided demo · five steps</Eyebrow>
+      <Link href="/judge" className="mb-3 block underline">Watch the loan replay without a wallet</Link>
+      <Eyebrow>Guided demo · seven steps</Eyebrow>
       <H1 className="mt-3">Try the whole thing, start to finish.</H1>
       <p className="mt-4 max-w-2xl text-lg text-ink-2">
-        Five steps on BNB Chain testnet. Each tick is read from the contract for your wallet, so you can stop and come back. You need a little test
+        Seven steps on BNB Chain testnet. Each tick is read from the contract for your wallet, so you can stop and come back. You need a little test
         BNB for gas; the dollars are free.
       </p>
       {mounted && !tx.address && (
@@ -120,7 +126,7 @@ export default function DemoPage() {
                       <WalletSetup suggested={500} compact />
                     </div>
                   )}
-                  {i === 2 && !s.done && me.data?.registered && (
+                  {(i === 2 || i === 5) && !s.done && me.data?.registered && (
                     <div className="mt-3 flex flex-wrap items-center gap-3">
                       <Button variant="gold" onClick={simulate} loading={sim.busy}>
                         <Sparkles className="size-4" /> Simulate a customer
@@ -130,7 +136,7 @@ export default function DemoPage() {
                   )}
                   {s.href && !s.done && i === next && i !== 2 && (
                     <Link href={s.href} className="mt-3 inline-flex items-center gap-1.5 font-medium underline decoration-gold decoration-2 underline-offset-4">
-                      Go to your desk <ArrowRight className="size-4" />
+                      {s.href === '/public' ? 'Check public status' : 'Go to your desk'} <ArrowRight className="size-4" />
                     </Link>
                   )}
                 </div>
@@ -139,7 +145,7 @@ export default function DemoPage() {
           </ol>
           {next === -1 && (
             <Card className="mt-6">
-              <p className="font-display text-2xl">All five done.</p>
+              <p className="font-display text-2xl">All seven done.</p>
               <p className="mt-2 text-ink-2">
                 Now look at it from the outside: open the <Link className="underline" href="/public">Public view</Link> and try to read your numbers
                 with another wallet, or run the <Link className="underline" href="/attack-lab">Attack lab</Link>.

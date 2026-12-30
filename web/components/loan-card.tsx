@@ -65,7 +65,7 @@ export function LoanCard({ loan, offer, role }: { loan: Loan; offer?: Offer; rol
       {role !== 'public' && loan.status !== 'Rejected' && (
         <div className="mt-5 grid gap-5 sm:grid-cols-3">
           <Sealed handle={loan.principal} label="Advance received" who={role === 'merchant' ? 'you and your lender' : 'you and the merchant'} />
-          <Sealed handle={loan.owed} label="Still owed" who={role === 'merchant' ? 'you and your lender' : 'you and the merchant'} />
+          {role === 'merchant' && <Sealed handle={loan.owed} label="Still owed" who="only you" />}
           {role === 'merchant' ? (
             <Sealed handle={loan.escrow} label="Repaid so far (escrow)" who="only you" autoHint="Only you can read this, so a lender can't rebuild your sales from it." />
           ) : (
@@ -79,7 +79,7 @@ export function LoanCard({ loan, offer, role }: { loan: Loan; offer?: Offer; rol
       {role === 'public' && (
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
           <Sealed handle={loan.principal} label="Advance" who="the merchant and the lender only" />
-          <Sealed handle={loan.owed} label="Owed" who="the merchant and the lender only" />
+          <Sealed handle={loan.owed} label="Owed" who="merchant only on v2" />
           <div>
             <p className="mb-1 text-xs font-medium uppercase tracking-wider text-muted">Progress (public bits)</p>
             <Milestones reached={loan.milestonesReached} />
@@ -127,8 +127,8 @@ export function LoanCard({ loan, offer, role }: { loan: Loan; offer?: Offer; rol
             </Button>
           ))}
         {role === 'lender' && loan.status === 'Active' && termOver && (
-          <Button variant="danger" onClick={() => actions.markDefault(tx, loan.id)}>
-            Mark defaulted
+          <Button variant="danger" onClick={() => actions.resolveMaturity(tx, loan.id)}>
+            Verify and close
           </Button>
         )}
         {role === 'lender' && (loan.status === 'Repaid' || loan.status === 'Defaulted') && !loan.lenderClaimed && (
@@ -149,9 +149,7 @@ export function LoanCard({ loan, offer, role }: { loan: Loan; offer?: Offer; rol
       {role === 'merchant' && loan.status === 'Active' && offer && (
         <p className={`mt-4 rounded-xl border px-3.5 py-2.5 text-sm ${termOver ? 'border-no/30 bg-paper-2 text-no' : 'border-line bg-paper-2 text-ink-2'}`}>
           {termOver ? 'The term has ended. ' : `Term ends ${new Date(termEnds * 1000).toLocaleDateString()}. `}
-          Once you owe $0, press <strong>Prove it’s repaid</strong>
-          {termOver ? ' now' : ' before that date'}: after the term, the lender can close any advance that hasn’t been proven repaid as
-          defaulted, even if the money was paid.
+          Once you owe $0, press <strong>Prove it’s repaid</strong>. The lender can only declare default with verified outstanding debt.
         </p>
       )}
       {role === 'merchant' && loan.status === 'Active' && (
@@ -164,8 +162,7 @@ export function LoanCard({ loan, offer, role }: { loan: Loan; offer?: Offer; rol
       )}
       {role === 'lender' && loan.status === 'Active' && offer && (
         <p className="mt-4 text-xs text-muted">
-          Term ends {new Date(termEnds * 1000).toLocaleDateString()}. Per-sale repayments collect in escrow; you claim them once at the end. Mark
-          an advance defaulted only if it is really unpaid: the merchant can still prove repayment until you do.{' '}
+          Term ends {new Date(termEnds * 1000).toLocaleDateString()}. After maturity, verify the current balance to close the loan and collect escrow.{' '}
           <a className="inline-flex items-center gap-0.5 underline" href={addrUrl(loan.merchant)} target="_blank" rel="noreferrer">
             merchant on BscScan <ExternalLink className="size-3" />
           </a>

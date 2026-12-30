@@ -136,7 +136,7 @@ async function withRetry(label, fn) {
 
 async function authorise(who) {
   if (await publicClient.readContract({ address: TOKEN, abi: tokenAbi, functionName: 'isOperator', args: [who.address, ACCRUE] })) return;
-  const until = Math.floor(Date.now() / 1000) + 365 * 86400;
+  const until = Math.floor(Date.now() / 1000) + 3600;
   const o = await send(who, TOKEN, tokenAbi, 'setOperator', [ACCRUE, until]);
   record(`${who.name}: authorise Accrue as cUSDCMock operator`, { tx: o.hash });
 }
@@ -147,7 +147,7 @@ async function fundConfidential(who, dollars) {
   record(`${who.name}: mint ${fmt(amount)} USDCMock (public test faucet)`, { tx: m.hash });
   const token = who.sdk.createWrappedToken(TOKEN);
   const { txHash } = await token.shield(amount);
-  await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 180_000 });
+  if ((await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 180_000 })).status !== 'success') throw new Error('Shield reverted');
   record(`${who.name}: shield ${fmt(amount)} into cUSDCMock (amount now hidden)`, { tx: txHash });
   await authorise(who);
 }
@@ -158,7 +158,7 @@ const customerA = role('simulator', 'customer A');
 const customerB = simulatedCustomer(1, 'customer B');
 const auditor = role('auditor');
 const stranger = role('stranger');
-if (deployment.deployer !== '0xa1F8752F6E3d8589eCdf1D726F5f661b4B3db842') throw new Error('deployment record is not from the deployment wallet');
+if (await publicClient.getChainId() !== 97 || deployment.version !== 2 || deployment.chainId !== 97 || await read('VERSION') !== 2n) throw new Error('Requires Accrue v2 on BSC testnet');
 
 console.log('Accrue', ACCRUE, 'on BSC testnet');
 
@@ -185,14 +185,14 @@ await authorise(merchant); // needed later for early repayment
 
 // 2. Everyone gets confidential test dollars
 await fundConfidential(customerA, 2_000);
-await fundConfidential(customerB, 1_000);
+await fundConfidential(customerB, 2_000);
 await fundConfidential(lender, 1_000);
 
 // 3. Lender posts and funds an offer
 const r3 = await send(lender, ACCRUE, accrueAbi, 'createOffer', [
   'Working capital — BNB testnet', 10_000, 2_000, 800, 2, 90, USD(250), USD(1_000),
 ]);
-const offerId = await read('offerCount');
+const offerId = (await read('offersOf',[lender.address])).at(-1);
 record(`lender: create offer #${offerId} (1x revenue, 20% of sales, 8% fee, ≥2 payers, ≥$250/30d)`, { tx: r3.hash });
 let e = await encrypt(lender, USD(1_000));
 let r = await send(lender, ACCRUE, accrueAbi, 'fundOffer', [offerId, e.handle, e.proof]);
@@ -224,25 +224,25 @@ try {
   record('ATTACK FAILED TO BE BLOCKED: stranger decrypted revenue', { value: 'unexpected' });
   throw new Error('stranger could decrypt');
 } catch (err) {
-  if (String(err.message).includes('stranger could decrypt')) throw err;
+  if (!/not entitled|NotEntitledError/i.test(String(err.message))) throw err;
   record('attack: stranger tries to decrypt revenue → refused by Zama ACL', { value: String(err.message).slice(0, 140) });
 }
 try {
   await decrypt(lender, rolling);
   throw new Error('lender could decrypt');
 } catch (err) {
-  if (String(err.message).includes('lender could decrypt')) throw err;
+  if (!/not entitled|NotEntitledError/i.test(String(err.message))) throw err;
   record('lender tries to decrypt revenue → refused (lender never sees revenue)', { value: String(err.message).slice(0, 140) });
 }
 r = await send(merchant, ACCRUE, accrueAbi, 'grantAuditor', [auditor.address]);
 record('merchant: grant auditor read access', { tx: r.hash });
-[rolling] = await read('revenueHandles', [merchant.address]);
+[rolling] = await read('auditorSnapshot', [merchant.address, auditor.address]);
 record('auditor decrypts revenue with merchant consent', { value: fmt(await withRetry('auditor decrypt', () => decrypt(auditor, rolling))) });
 
 // 5b. Selective disclosure: prove revenue thresholds to a landlord without revealing the figure
 for (const [dollars, purpose] of [[400, 'Shop lease application'], [5_000, 'Supplier credit line']]) {
   r = await send(merchant, ACCRUE, accrueAbi, 'proveRevenueAtLeast', [USD(dollars), stranger.address, purpose]);
-  const pid = await read('proofCount');
+  const pid = (await read('proofsOf',[merchant.address])).at(-1);
   record(`merchant: prove "30-day revenue ≥ ${fmt(USD(dollars))}" for ${purpose} (proof #${pid})`, { tx: r.hash });
   const pinfo = await read('proofInfo', [pid]);
   const pr = await publicReveal(merchant, pinfo[7]);
@@ -253,12 +253,13 @@ for (const [dollars, purpose] of [[400, 'Shop lease application'], [5_000, 'Supp
 // 6. Over-limit attempt: $900 against $500 revenue → encrypted zero, public "no"
 e = await encrypt(merchant, USD(900));
 r = await send(merchant, ACCRUE, accrueAbi, 'requestAdvance', [offerId, e.handle, e.proof]);
-let loanId = await read('loanCount');
+let loanId = (await read('loansOf',[merchant.address])).at(-1);
 record(`attack: merchant requests $900 against $500 revenue (loan #${loanId})`, { tx: r.hash });
 let h = await read('loanHandles', [loanId]);
 let rev = await publicReveal(merchant, h[4]);
 r = await send(merchant, ACCRUE, accrueAbi, 'revealDecision', [loanId, rev.value, rev.proof]);
 record(`public decision bit for loan #${loanId}, verified on-chain with KMS signatures`, { tx: r.hash, value: `approved = ${rev.value}` });
+if (rev.value || BigInt(await decrypt(merchant,h[1])) !== 0n) throw new Error('Expected a zero draw');
 record('principal disbursed on rejected loan (merchant view)', {
   value: fmt(await withRetry('principal decrypt', async () => decrypt(merchant, (await read('loanHandles', [loanId]))[1]))),
 });
@@ -269,27 +270,39 @@ console.log(`  waiting ${cooldown}s application cooldown…`);
 await new Promise((res) => setTimeout(res, (cooldown + 15) * 1000));
 e = await encrypt(merchant, USD(400));
 r = await send(merchant, ACCRUE, accrueAbi, 'requestAdvance', [offerId, e.handle, e.proof]);
-loanId = await read('loanCount');
+loanId = (await read('loansOf',[merchant.address])).at(-1);
 record(`merchant requests encrypted $400 advance (loan #${loanId})`, { tx: r.hash });
 h = await read('loanHandles', [loanId]);
 rev = await publicReveal(merchant, h[4]);
 r = await send(merchant, ACCRUE, accrueAbi, 'revealDecision', [loanId, rev.value, rev.proof]);
 record(`public decision bit for loan #${loanId}`, { tx: r.hash, value: `approved = ${rev.value}` });
 h = await read('loanHandles', [loanId]);
-record('lender decrypts amount owed (principal + 8% fee)', { value: fmt(await withRetry('owed decrypt', () => decrypt(lender, h[2]))) });
+if (!rev.value || BigInt(await decrypt(merchant,h[1])) !== USD(400)) throw new Error('Expected a $400 draw');
+record('lender decrypts funded principal', { value: fmt(await withRetry('principal decrypt', () => decrypt(lender, h[1]))) });
+async function verifyPrivateDebt(handle) {
+  try { await decrypt(lender, handle); }
+  catch (err) {
+    if (!/not entitled|NotEntitledError/i.test(String(err.message))) throw err;
+    record('Lender denied access to changing debt');
+    return;
+  }
+  throw new Error('Lender could decrypt changing debt');
+}
+await verifyPrivateDebt(h[2]);
 
 // 8. A sale arrives and repays automatically under encryption
 e = await encrypt(customerA, USD(1_000));
 r = await send(customerA, ACCRUE, accrueAbi, 'pay', [merchant.address, e.handle, e.proof]);
 record('customer A: pay encrypted $1,000 → 20% auto-routed to repayment escrow', { tx: r.hash });
 h = await read('loanHandles', [loanId]);
+await verifyPrivateDebt(h[2]);
 record('merchant decrypts remaining owed', { value: fmt(await withRetry('owed decrypt', () => decrypt(merchant, h[2]))) });
 record('merchant decrypts repayment escrow', { value: fmt(await withRetry('escrow decrypt', () => decrypt(merchant, h[3]))) });
 try {
   await decrypt(lender, h[3]);
   throw new Error('lender could decrypt escrow');
 } catch (err) {
-  if (String(err.message).includes('lender could decrypt escrow')) throw err;
+  if (!/not entitled|NotEntitledError/i.test(String(err.message))) throw err;
   record('lender tries to read per-sale repayments → refused', { value: String(err.message).slice(0, 140) });
 }
 
@@ -305,15 +318,16 @@ await finish(loanId);
 
 async function finish(loanId) {
   let e, r, h, rev;
-  // 10. Merchant clears the balance early and the loan settles publicly
-  e = await encrypt(merchant, USD(10_000));
-  r = await send(merchant, ACCRUE, accrueAbi, 'repayEarly', [loanId, e.handle, e.proof]);
-  record('merchant repays the rest early (encrypted, capped at amount owed)', { tx: r.hash });
+  // The last $1,160 sale repays $232, with $928 left for the merchant.
+  e = await encrypt(customerB, USD(1160));
+  r = await send(customerB, ACCRUE, accrueAbi, 'pay', [merchant.address, e.handle, e.proof]);
+  record('customer B: final $1,160 sale clears remaining $232', { tx: r.hash });
   r = await send(merchant, ACCRUE, accrueAbi, 'requestSettlement', [loanId]);
   record('request settlement check (owed == 0, encrypted)', { tx: r.hash });
   h = await read('loanHandles', [loanId]);
   rev = await publicReveal(merchant, h[5]);
   r = await send(merchant, ACCRUE, accrueAbi, 'finalizeSettlement', [loanId, rev.value, rev.proof]);
+  if (!rev.value) throw new Error('Sales failed to clear the balance');
   record('settlement bit verified on-chain', { tx: r.hash, value: `repaid = ${rev.value}` });
   r = await send(lender, ACCRUE, accrueAbi, 'claimRepayments', [loanId]);
   record('lender claims repayment escrow', { tx: r.hash });
@@ -321,9 +335,7 @@ async function finish(loanId) {
   record('final loan status (public)', { value: ['None', 'Pending', 'Active', 'Rejected', 'Repaid', 'Defaulted'][info[2]] });
 
   // 11. Every wallet's balance change in this run, checked against the expected figure.
-  // lender: +1,000 shielded −1,000 funded +432 claimed; merchant: +300 +200 +400 advance +800 (sale less 20%) −232 early repayment;
-  // customer A: +2,000 shielded −300 −1,000; customer B: +1,000 shielded −200.
-  const expected = { lender: USD(432), merchant: USD(300 + 200 + 400 + 800 - 232), customerA: USD(2_000 - 300 - 1_000), customerB: USD(1_000 - 200) };
+  const expected = { lender: USD(432), merchant: USD(300 + 200 + 400 + 800 + 928), customerA: USD(2000 - 300 - 1000), customerB: USD(2000 - 200 - 1160) };
   for (const [k, who] of Object.entries(people)) {
     const closing = await balanceOf(who);
     const change = closing - opening[k];
@@ -332,6 +344,15 @@ async function finish(loanId) {
   }
   const payments = await read('paymentsOf', [merchant.address, 1n, 10n]);
   record(`contract holds ${payments.length} payment records for the merchant and ${await read('activityCount')} activity blocks`);
+  // Seed an independent, small demo offer after the accounting assertions.
+  const starter = await send(lender, ACCRUE, accrueAbi, 'createOffer', [
+    'Starter capital', 10000, 2000, 500, 2, 90, USD(10), USD(100),
+  ]);
+  record('Create Starter capital for hands-on demos', {tx:starter.hash});
+  const ids = await read('offersOf',[lender.address]);
+  const funding = await encrypt(lender, USD(300));
+  const funded = await send(lender, ACCRUE, accrueAbi, 'fundOffer', [ids.at(-1),funding.handle,funding.proof]);
+  record('Fund Starter capital from recovered test tokens', {tx:funded.hash});
   log.finishedAt = new Date().toISOString();
   save();
   console.log('\nDone. Evidence written to deployments/bsc-testnet-e2e.json');

@@ -40,9 +40,10 @@ const STEPS = [
 
 const MATRIX: { what: string; m: boolean; l: boolean | 'bit'; a: boolean | 'consent'; p: boolean | 'bit' }[] = [
   { what: 'Each payment amount', m: true, l: false, a: false, p: false },
-  { what: '30-day revenue', m: true, l: false, a: 'consent', p: false },
+  { what: '30-day snapshot', m: true, l: false, a: 'consent', p: false },
   { what: 'Approved or not', m: true, l: 'bit', a: false, p: 'bit' },
-  { what: 'Advance and amount owed', m: true, l: true, a: false, p: false },
+  { what: 'Funded principal', m: true, l: true, a: false, p: false },
+  { what: 'Remaining debt (v2)', m: true, l: false, a: false, p: false },
   { what: 'Repayment per sale', m: true, l: false, a: false, p: false },
   { what: 'Repaid ≥ 25 / 50 / 75 %', m: true, l: 'bit', a: false, p: 'bit' },
 ];
@@ -68,11 +69,11 @@ export default function Home() {
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-2">
             Accrue lets a small business get paid in encrypted dollars, qualify for an advance without opening its books, and repay it
-            automatically from each sale. Lenders get certainty. Competitors get ciphertext.
+            from sales routed through Accrue. Public observers see activity, while payment amounts stay encrypted.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/demo" className="focus-ring inline-flex items-center gap-2 rounded-full bg-gold px-5 py-3 font-medium text-[#17150f] shadow-[inset_0_-2px_0_rgba(0,0,0,0.15)] hover:brightness-105">
-              Try the guided demo <ArrowRight className="size-4" />
+            <Link href="/judge" className="focus-ring inline-flex items-center gap-2 rounded-full bg-gold px-5 py-3 font-medium text-[#17150f] shadow-[inset_0_-2px_0_rgba(0,0,0,0.15)] hover:brightness-105">
+              Replay the loan <ArrowRight className="size-4" />
             </Link>
             <Link href="/public" className="focus-ring inline-flex items-center gap-2 rounded-full border border-line bg-card px-5 py-3 font-medium hover:border-ink/40">
               See what the public sees
@@ -137,7 +138,7 @@ export default function Home() {
         <div className="mt-8 overflow-x-auto rounded-2xl border border-black/40 bg-sealed p-5 font-mono text-[13px] leading-relaxed text-[#d9d2bf]">
           <p className="text-[#9c9583]">{'// evaluated on ciphertexts inside Accrue.sol — nobody sees the inputs'}</p>
           <p>
-            <span className="text-gold">approved</span> = revenue30d ≥ minRevenue ∧ ask ≤ min(revenue30d × ratio, cap) ∧ ask ≤ liquidity
+            <span className="text-gold">approved</span> = revenue30d ≥ minRevenue ∧ ask ≤ min(revenue30d × ratio, cap) ∧ ask ≤ liquidity ∧ ask &gt; 0 ∧ fundedWallets ≥ minimum
           </p>
           <p>
             <span className="text-gold">principal</span> = select(approved, ask, 0)

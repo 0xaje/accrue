@@ -1,6 +1,7 @@
 'use client';
 
 import { BadgeCheck, Clock, Lock, XCircle } from 'lucide-react';
+import { formatUnits } from 'viem';
 import { use } from 'react';
 import { zeroAddress } from 'viem';
 
@@ -32,7 +33,7 @@ export default function ProofPage({ params }: { params: Promise<{ id: string }> 
           <Eyebrow>Proof #{id} · {p.data.purpose}</Eyebrow>
           <p className="mt-3 text-lg text-ink-2">Question</p>
           <p className="font-display text-3xl leading-tight">
-            Did {m.data?.name ?? short(p.data.merchant)} earn at least {money(p.data.threshold, { cents: false })} in the last 30 days?
+            Did {m.data?.name ?? short(p.data.merchant)} earn at least ${formatUnits(p.data.threshold,6)} over the 30 UTC day buckets ending {new Date(p.data.createdAt * 1000).toUTCString()}?
           </p>
           <div
             className={`mt-6 flex items-center gap-4 rounded-2xl border p-5 ${
@@ -50,18 +51,19 @@ export default function ProofPage({ params }: { params: Promise<{ id: string }> 
               <p className="font-display text-4xl">{!p.data.revealed ? 'Pending' : p.data.result ? 'Yes' : 'No'}</p>
               <p className="text-ink-2">
                 {!p.data.revealed
-                  ? 'The merchant has not published the answer yet.'
+                  ? 'Public decryption is available. On-chain verification is pending.'
                   : 'Signed by the Zama KMS and verified by the Accrue contract on BNB Chain.'}
               </p>
             </div>
           </div>
           <p className="mt-5 flex items-start gap-2 rounded-xl bg-sealed px-4 py-3 text-sm text-[#d9d2bf]">
             <Lock className="mt-0.5 size-4 shrink-0 text-gold" />
-            The revenue figure itself was never decrypted. The comparison ran on encrypted data and only this one yes/no was made public.
+            This proof does not publish the underlying revenue. The comparison ran on encrypted data and only this one yes/no was made public.
           </p>
           <dl className="mt-5 grid gap-2 text-[15px]">
             <Row k="Merchant" v={<a className="font-mono text-sm underline" href={addrUrl(p.data.merchant)} target="_blank" rel="noreferrer">{short(p.data.merchant, 6)}</a>} />
-            <Row k="Requested for" v={p.data.audience === zeroAddress ? 'Anyone with this link' : short(p.data.audience, 6)} />
+            <Row k="Merchant address" v={p.data.merchant} />
+          <Row k="Requested for" v={p.data.audience === zeroAddress ? 'Anyone with this link' : short(p.data.audience, 6)} />
             <Row k="Created" v={new Date(p.data.createdAt * 1000).toLocaleString()} />
             <Row k="Contract" v={<a className="font-mono text-sm underline" href={addrUrl(ACCRUE)} target="_blank" rel="noreferrer">{short(ACCRUE, 6)}</a>} />
           </dl>

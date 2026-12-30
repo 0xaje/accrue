@@ -81,8 +81,11 @@ export const actions = {
   /** Two steps: compute the encrypted "owed == 0" bit, then reveal it with the KMS proof. */
   settle: (tx: Tx, loanId: bigint, readSettledHandle: () => Promise<Hex>) =>
     tx.run(`Prove advance #${loanId} is repaid`, async ({ send, setPhase }) => {
-      await send({ ...c, functionName: 'requestSettlement', args: [loanId] });
-      const h = await readSettledHandle();
+      let h = await readSettledHandle();
+      if (BigInt(h) === 0n) {
+        await send({ ...c, functionName: 'requestSettlement', args: [loanId] });
+        h = await readSettledHandle();
+      }
       setPhase('revealing');
       const r = await publicDecrypt(tx.sdk, h);
       await send({ ...c, functionName: 'finalizeSettlement', args: [loanId, Boolean(r.value), r.proof] });
@@ -119,8 +122,15 @@ export const actions = {
       return Boolean(r.value);
     }),
 
-  markDefault: (tx: Tx, loanId: bigint) =>
-    tx.run(`Mark advance #${loanId} defaulted`, ({ send }) => send({ ...c, functionName: 'markDefault', args: [loanId] })),
+  resolveMaturity: (tx: Tx, loanId: bigint) =>
+    tx.run('Verify final balance and close advance', async ({ send, setPhase }) => {
+      await send({ ...c, functionName: 'requestSettlement', args: [loanId] });
+      const handle = await readLoanHandle(tx, loanId, 5);
+      setPhase('revealing');
+      const r = await publicDecrypt(tx.sdk, handle);
+      if (r.value) return send({ ...c, functionName: 'finalizeSettlement', args: [loanId, true, r.proof] });
+      return send({ ...c, functionName: 'markDefault', args: [loanId, r.proof] });
+    }),
   claim: (tx: Tx, loanId: bigint) =>
     tx.run(`Claim repayments of advance #${loanId}`, ({ send }) => send({ ...c, functionName: 'claimRepayments', args: [loanId] })),
 };

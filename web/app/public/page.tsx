@@ -37,7 +37,7 @@ export default function PublicPage() {
               rows.push({ ...base, text: <>Merchant <b>{String(a.name)}</b> registered</> });
               break;
             case 'PaymentReceived':
-              rows.push({ ...base, text: <>{short(a.payer as string)} paid {short(a.merchant as string)}{a.firstTimePayer ? ' (new customer)' : ''}</>, sealed: a.amount as Hex });
+              rows.push({ ...base, text: <>{short(a.payer as string)} submitted a payment to {short(a.merchant as string)}{a.firstTimePayer ? ' (first submission)' : ''}</>, sealed: a.amount as Hex });
               break;
             case 'OfferCreated':
               rows.push({ ...base, text: <>Lender {short(a.lender as string)} published offer #{String(a.offerId)} “{String(a.label)}”</> });
@@ -105,7 +105,7 @@ export default function PublicPage() {
       <Eyebrow>Public view · anyone, no wallet needed</Eyebrow>
       <H1 className="mt-3">This is everything a stranger can learn.</H1>
       <p className="mt-4 max-w-2xl text-lg text-ink-2">
-        Addresses, timing, customer counts and single-bit answers. Every amount is a ciphertext handle — try to unseal one with any wallet that isn’t
+        Addresses, timing, wallet counts and single-bit answers. Every amount is a ciphertext handle — try to unseal one with any wallet that isn’t
         on its access list.
       </p>
 
@@ -121,7 +121,7 @@ export default function PublicPage() {
               <p className="font-display text-xl">{m.name}</p>
               <p className="font-mono text-xs text-muted">{short(m.address, 6)}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Badge>{m.payerCount} customers</Badge>
+                <Badge>{m.payerCount} submitting wallets</Badge>
                 <Badge>{m.paymentCount} payments</Badge>
                 <Badge tone="gold"><Lock className="size-3" /> revenue sealed</Badge>
               </div>

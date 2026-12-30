@@ -55,6 +55,7 @@ const code = await publicClient.getCode({ address: accrue });
 if (!code || code === '0x') throw new Error('no code at the deployed address');
 
 const out = {
+  version: 2,
   network: 'bscTestnet',
   chainId,
   accrue,

@@ -11,7 +11,8 @@ import { Logo } from './logo';
 import { cx } from './ui';
 
 const NAV = [
-  { href: '/demo', label: 'Guided demo' },
+  { href: '/judge', label: 'Replay' },
+  { href: '/demo', label: 'Demo' },
   { href: '/merchant', label: 'Merchant' },
   { href: '/lender', label: 'Lender' },
   { href: '/auditor', label: 'Auditor' },

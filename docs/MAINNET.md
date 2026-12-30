@@ -1,3 +1,9 @@
+# V2 deployment boundary
+
+The v2 release candidate requires a fresh BSC testnet deployment. Its web client requests one hour of operator access and offers revocation. Only the release checklist describes v2. Validate production availability independently before making any mainnet plans.
+
+## Archived v1 roadmap
+
 # Path to mainnet
 
 Accrue runs on BSC testnet today. This is what stands between it and BNB Smart Chain mainnet, split into what is already in place and what is still to do. Nothing here has been deployed to mainnet.
@@ -28,4 +34,4 @@ Accrue runs on BSC testnet today. This is what stands between it and BNB Smart C
 
 ## Mainnet deployment itself
 
-Deploying to mainnet spends real BNB and is irreversible, so it needs the owner's explicit approval. `contracts/scripts/deploy.ts` refuses any chain except BSC testnet on purpose.
+Deploying to mainnet spends real BNB and is irreversible, so it needs the owner's explicit approval. `contracts/scripts/deploy.mjs` refuses any chain except BSC testnet on purpose.

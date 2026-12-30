@@ -1,0 +1,42 @@
+// Run after npm run build. Set BROWSER_CHANNEL=chrome on a desktop with Chrome installed.
+import {createRequire} from 'node:module';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import assert from 'node:assert/strict';
+const require = createRequire(import.meta.url);
+const {chromium} = require('playwright-core');
+const port = 3197;
+const url = 'http://127.0.0.1:'+port;
+const server = spawn(process.execPath,[require.resolve('next/dist/bin/next'),'start','-H','127.0.0.1','-p',String(port)],{stdio:'inherit',windowsHide:true});
+let browser;
+try {
+  for(let i=0;i<90;i++){
+    if (server.exitCode!==null) throw new Error('Local server failed');
+    if(await fetch(url+'/judge').then(r=>r.ok).catch(()=>false)) break;
+    await new Promise(r=>setTimeout(r,1000));
+  }
+  browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||undefined,headless:true});
+  for(const width of [390,1366]){
+    const page=await browser.newPage({viewport:{width,height:850}});
+    const errors=[];
+    page.on('pageerror',err=>errors.push(err.message));
+    await page.goto(url+'/judge',{waitUntil:'domcontentloaded',timeout:90000});
+    await page.getByRole('button',{name:'Public',exact:true}).click();
+    await page.getByText('Amount sealed',{exact:false}).first().waitFor();
+    for(let i=0;i<5;i++) await page.getByRole('button',{name:'Next step'}).click();
+    await page.getByText('Repaid',{exact:true}).first().waitFor();
+    await page.getByRole('button',{name:'Lender',exact:true}).click();
+    await page.getByText('$432 collected',{exact:true}).waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.getByRole('link',{name:'Test repayment fit'}).click();
+    await page.getByText('130 days',{exact:true}).first().waitFor();
+    await page.locator('input[type=number]').first().fill('150');
+    await page.getByText('Fits the simulated term').waitFor();
+    assert.deepEqual(errors,[]);
+    console.log('Verified replay, role switching and planner at',width);
+    await page.close();
+  }
+} finally {
+  await browser?.close();
+  if(server.exitCode===null){const exited=once(server,'exit');server.kill();await exited;}
+}

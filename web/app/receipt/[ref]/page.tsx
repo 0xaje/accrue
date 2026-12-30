@@ -95,8 +95,8 @@ export default function ReceiptPage({ params }: { params: Promise<{ ref: string 
           <p className="mt-6 font-display text-3xl">{m.data?.name ?? short(r.data.merchant)}</p>
           <dl className="mt-5 grid gap-3 text-[15px]">
             <Row k="Date" v={new Date(r.data.at * 1000).toLocaleString()} />
-            <Row k="Paid to" v={<a className="font-mono text-sm underline" href={addrUrl(r.data.merchant)} target="_blank" rel="noreferrer">{short(r.data.merchant, 6)}</a>} />
-            <Row k="Paid by" v={<a className="font-mono text-sm underline" href={addrUrl(r.data.payer)} target="_blank" rel="noreferrer">{short(r.data.payer, 6)}</a>} />
+            <Row k="Merchant" v={<a className="font-mono text-sm underline" href={addrUrl(r.data.merchant)} target="_blank" rel="noreferrer">{short(r.data.merchant, 6)}</a>} />
+            <Row k="Submitted by" v={<a className="font-mono text-sm underline" href={addrUrl(r.data.payer)} target="_blank" rel="noreferrer">{short(r.data.payer, 6)}</a>} />
             <Row k="Network" v={`BNB Smart Chain testnet · block ${r.data.block}`} />
             <Row
               k="Transaction"
@@ -110,7 +110,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ ref: string 
             />
           </dl>
           <div className="mt-6 rounded-xl border border-line p-4">
-            <Sealed handle={r.data.amount} label="Amount" size="lg" who="the merchant and the customer who paid" />
+            <Sealed handle={r.data.amount} label="Recorded amount · unseal to verify" format="payment" size="lg" who="the merchant and the customer who paid" />
             <p className="mt-3 text-sm text-ink-2">
               {party === 'other'
                 ? 'You are not the merchant or the customer on this payment, so the Zama access list will refuse to open the amount.'

@@ -7,6 +7,12 @@ import { usePublicClient } from 'wagmi';
 import { ACCRUE, LOAN_STATUS, TOKEN, chain, tokenAbi, type LoanStatus } from './config';
 import { accrueAbi } from './generated';
 
+async function batchRead<T,R>(items:readonly T[], read:(item:T)=>Promise<R>) {
+  const results:R[] = [];
+  for (let i=0; i<items.length; i+=6) results.push(...await Promise.all(items.slice(i,i+6).map(read)));
+  return results;
+}
+
 const base = { address: ACCRUE, abi: accrueAbi } as const;
 
 export type Merchant = {
@@ -97,16 +103,14 @@ export function useMerchants() {
     refetchInterval: 20_000,
     queryFn: async () => {
       const list = await client.readContract({ ...base, functionName: 'merchants' });
-      return Promise.all(
-        list.map(async (a) => {
+      return batchRead(list, async (a) => {
           const [registered, name, payerCount, paymentCount, completedLoans, activeLoanId] = await client.readContract({
             ...base,
             functionName: 'merchantInfo',
             args: [a],
           });
           return { address: a, registered, name, payerCount: Number(payerCount), paymentCount: Number(paymentCount), completedLoans: Number(completedLoans), activeLoanId };
-        }),
-      );
+        });
     },
   });
 }
@@ -119,16 +123,14 @@ export function useOffers() {
     queryFn: async (): Promise<Offer[]> => {
       const n = await client.readContract({ ...base, functionName: 'offerCount' });
       const ids = Array.from({ length: Number(n) }, (_, i) => BigInt(i + 1));
-      return Promise.all(
-        ids.map(async (id) => {
+      return batchRead(ids, async (id) => {
           const [o, liquidity] = await Promise.all([
             client.readContract({ ...base, functionName: 'offer', args: [id] }),
             client.readContract({ ...base, functionName: 'offerLiquidity', args: [id] }),
           ]);
           const [lender, active, advanceBps, repayBps, feeBps, minPayers, termDays, minRevenue, maxAdvance, label] = o;
           return { id, lender, active, advanceBps, repayBps, feeBps, minPayers, termDays, minRevenue, maxAdvance, label, liquidity };
-        }),
-      );
+        });
     },
   });
 }
@@ -141,8 +143,7 @@ export function useLoans() {
     queryFn: async (): Promise<Loan[]> => {
       const n = await client.readContract({ ...base, functionName: 'loanCount' });
       const ids = Array.from({ length: Number(n) }, (_, i) => BigInt(i + 1));
-      const loans = await Promise.all(
-        ids.map(async (id) => {
+      const loans = await batchRead(ids, async (id) => {
           const [info, h] = await Promise.all([
             client.readContract({ ...base, functionName: 'loanInfo', args: [id] }),
             client.readContract({ ...base, functionName: 'loanHandles', args: [id] }),
@@ -166,8 +167,7 @@ export function useLoans() {
             settled,
             milestone,
           } satisfies Loan;
-        }),
-      );
+        });
       return loans.reverse();
     },
   });
@@ -232,7 +232,7 @@ export function useProofs(merchant?: Address) {
     refetchInterval: 15_000,
     queryFn: async () => {
       const ids = (await client.readContract({ address: ACCRUE, abi: accrueAbi, functionName: 'proofsOf', args: [merchant!] })) as readonly bigint[];
-      return Promise.all([...ids].reverse().map((id) => readProof(client, id)));
+      return batchRead([...ids].reverse(), id => readProof(client,id));
     },
   });
 }

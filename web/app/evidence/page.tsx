@@ -14,7 +14,7 @@ export default function EvidencePage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
       <Eyebrow>Evidence · recorded on BSC testnet</Eyebrow>
-      <H1 className="mt-3">One full run, every step on-chain.</H1>
+      <H1 className="mt-3">One documented loan cycle.</H1>
       <p className="mt-4 text-lg text-ink-2">
         This log was written by <code className="font-mono text-sm">contracts/scripts/testnet-e2e.mjs</code> as it ran: real wallets, real Zama
         encryption and KMS decryption, real transactions. Values are what each role saw when it unsealed. Refusals are the KMS’s own words.
@@ -22,7 +22,7 @@ export default function EvidencePage() {
       <div className="mt-6 flex flex-wrap gap-2">
         <Badge tone="gold">{txs} transactions</Badge>
         <Badge>{steps.length} steps</Badge>
-        <a href={addrUrl(deployment.accrue)} target="_blank" rel="noreferrer">
+        <a href={addrUrl(evidence?.accrue ?? deployment.accrue)} target="_blank" rel="noreferrer">
           <Badge tone="info">
             Accrue {deployment.accrue.slice(0, 10)}… <ExternalLink className="size-3" />
           </Badge>
@@ -57,10 +57,7 @@ export default function EvidencePage() {
           })}
         </ol>
       </Card>
-      <p className="mt-4 text-sm text-muted">
-        Step “run resumed” is kept on purpose: the first run stopped because the script had not authorised Accrue for the merchant’s wallet. The script
-        was fixed and the run finished from the same loan.
-      </p>
+      <p className="mt-4 text-xs text-muted">Recorded test wallet disclosures. Only linked transactions are on-chain. Private amounts and refusal messages were recorded by the participants.</p>
     </div>
   );
 }

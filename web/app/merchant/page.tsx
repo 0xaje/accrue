@@ -92,7 +92,7 @@ function Desk() {
           <H1 className="mt-3">{me.name}</H1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Badge>{me.payerCount} distinct {me.payerCount === 1 ? "customer" : "customers"}</Badge>
+          <Badge>{me.payerCount} submitting wallets · lifetime</Badge>
           <Badge>{me.paymentCount} {me.paymentCount === 1 ? "payment" : "payments"}</Badge>
           <Badge tone="ok">{me.completedLoans} {me.completedLoans === 1 ? "advance" : "advances"} repaid</Badge>
         </div>
@@ -101,12 +101,12 @@ function Desk() {
       <div className="mt-8 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card tone="sealed" className="relative overflow-hidden">
           <div className="absolute -right-16 -top-16 size-56 rounded-full bg-gold/10 blur-2xl" aria-hidden />
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#9c9583]">Revenue · last {WINDOW_DAYS} days</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#9c9583]">Revenue at last update · last {WINDOW_DAYS} days</p>
           <div className="mt-3 [&_.text-muted]:text-[#9c9583] [&_.text-ink-2]:text-[#e8e1cf] [&_.bg-card]:bg-white/5 [&_.border-line]:border-white/15 [&_button]:text-[#f5f0e2]">
-            <Sealed handle={me.rolling} size="lg" who="you and the auditors you add" autoHint="Encrypted on-chain. Unsealing asks your wallet to sign a read permit — no gas." />
+            <Sealed handle={me.rolling} size="lg" who="you and recipients of this snapshot" autoHint="Encrypted on-chain. Unsealing asks your wallet to sign a read permit — no gas." />
           </div>
           <div className="mt-6 grid grid-cols-2 gap-4 border-t border-white/10 pt-5 [&_.text-muted]:text-[#9c9583] [&_.text-ink-2]:text-[#e8e1cf] [&_.bg-card]:bg-white/5 [&_.border-line]:border-white/15 [&_button]:text-[#f5f0e2]">
-            <Sealed handle={me.lifetime} label="Lifetime revenue" size="sm" who="you and your auditors" />
+            <Sealed handle={me.lifetime} label="Lifetime revenue" size="sm" who="only you on v2" />
             <RefreshWindow />
           </div>
         </Card>
@@ -177,7 +177,7 @@ function PayLink({ name }: { name: string }) {
       const r = await fetch('/api/simulate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ merchant: tx.address }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? 'Simulator failed');
-      setSim({ state: 'ok', msg: `Simulated customer ${j.customer ?? ''} paid an encrypted amount.`, hash: j.hash });
+      setSim({ state: 'ok', msg: `Simulator ${j.customer ?? ''} submitted a transaction. Verify the receipt.`, hash: j.hash });
     } catch (e) {
       setSim({ state: 'err', msg: (e as Error).message });
     }
@@ -219,7 +219,7 @@ function PayLink({ name }: { name: string }) {
           )}
         </p>
       )}
-      <p className="mt-3 text-xs text-muted">Simulated customers are three server wallets taking turns. Each sends a real encrypted payment of a random amount between $5 and $80; you unseal it like any other.</p>
+      <p className="mt-3 text-xs text-muted">Simulated customers are three server wallets taking turns. Each sends a real encrypted payment of a disclosed test amount ($12, $18 or $30). Verify actual movement on the receipt.</p>
     </Card>
   );
 }
@@ -235,7 +235,7 @@ function RequestAdvance({ payerCount, lastApplicationAt }: { payerCount: number;
     return () => clearInterval(id);
   }, []);
   const open = (offers.data ?? []).filter((o) => o.active && o.lender.toLowerCase() !== tx.address?.toLowerCase());
-  const chosen = open.find((o) => o.id === pick) ?? open[0];
+  const chosen = open.find((o) => o.id === pick) ?? open.find(o => o.label === 'Starter capital') ?? open[0];
   const wait = lastApplicationAt ? lastApplicationAt + COOLDOWN_SECONDS - now : 0;
 
   if (!offers.data) return <Empty>Loading lender offers…</Empty>;
@@ -245,7 +245,7 @@ function RequestAdvance({ payerCount, lastApplicationAt }: { payerCount: number;
     <div className="mt-5 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
       <div className="grid gap-3">
         {open.map((o) => {
-          const enough = payerCount >= o.minPayers;
+
           return (
             <button
               key={o.id.toString()}
@@ -262,7 +262,8 @@ function RequestAdvance({ payerCount, lastApplicationAt }: { payerCount: number;
                 <Term k="Repays from" v={`${bps(o.repayBps)} of each sale`} />
                 <Term k="Flat fee" v={bps(o.feeBps)} />
                 <Term k="Needs revenue ≥" v={`${money(o.minRevenue, { cents: false })} (checked encrypted)`} />
-                <Term k="Distinct customers" v={<span className={enough ? 'text-ok' : 'text-no'}>{payerCount}/{o.minPayers} {enough ? '✓' : ''}</span>} />
+                <Term k="Funded wallets" v={o.minPayers + ' lifetime · private check'} />
+                <Term k="Term" v={o.termDays + ' days'} />
               </dl>
             </button>
           );
@@ -270,6 +271,7 @@ function RequestAdvance({ payerCount, lastApplicationAt }: { payerCount: number;
       </div>
       <Card>
         <Eyebrow>Request an advance</Eyebrow>
+        {chosen && <a className="underline" href={'/planner?offer='+chosen.id}>Check repayment fit for this offer</a>}
         <p className="mt-2 text-sm text-ink-2">
           Your amount is encrypted before it leaves this page. If it’s over your limit, an encrypted zero is sent and the public only sees “not approved”.
         </p>
@@ -313,8 +315,7 @@ function Auditors({ auditors }: { auditors: readonly Address[] }) {
         <Eyebrow>Auditors</Eyebrow>
       </div>
       <p className="mt-2 text-sm text-ink-2">
-        Let your accountant read your revenue. They get access to every figure from now on; revoking stops new figures (figures already shared stay
-        readable — that is how FHE access lists work).
+        Share the current rolling total once. Re-enter an address to update its snapshot. Earlier grants remain readable after removal. Repeated snapshots can reveal individual changes.
       </p>
       <ul className="mt-4 grid gap-2">
         {auditors.length === 0 && <li className="text-sm text-muted">No auditors yet.</li>}
@@ -341,7 +342,7 @@ function Auditors({ auditors }: { auditors: readonly Address[] }) {
           className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-3 font-mono text-xs outline-none focus:border-gold"
         />
         <Button variant="ghost" type="submit" disabled={!isAddress(addr)}>
-          <Plus className="size-4" /> Grant
+          <Plus className="size-4" /> Share snapshot
         </Button>
       </form>
       <TxStatus phase={tx.phase} hash={tx.hash} error={tx.error} />

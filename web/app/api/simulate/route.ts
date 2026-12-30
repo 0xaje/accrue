@@ -17,13 +17,13 @@ import {
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 
-import { ACCRUE, RPC_URL, TOKEN, rpcTransport, UNDERLYING, chain as bscTestnet, erc20Abi, tokenAbi } from '@/lib/config';
+import { LEGACY, ACCRUE, RPC_URL, TOKEN, rpcTransport, UNDERLYING, chain as bscTestnet, erc20Abi, tokenAbi } from '@/lib/config';
 import { accrueAbi } from '@/lib/generated';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-// Simulated customers: three server wallets that pay a merchant random encrypted amounts. Testnet only.
+// Simulated customers: three server wallets that pay a merchant fixed encrypted test amounts. Testnet only.
 // Customer 0 is SIMULATOR_PRIVATE_KEY (a server env var, never sent to the browser); customers 1 and 2 are derived
 // from it, so one secret covers all three. They take turns by the merchant's payment count, so a new merchant
 // reaches the "distinct customers" threshold of an offer instead of being paid by the same wallet every time.
@@ -84,7 +84,15 @@ async function write(account: PrivateKeyAccount, address: Address, abi: readonly
   return hash;
 }
 
+let busy = false;
 export async function POST(req: Request) {
+  if (busy) return NextResponse.json({error:'Simulator is busy. Try again shortly.'},{status:429});
+  busy = true;
+  try { return await simulate(req); } finally { busy = false; }
+}
+
+async function simulate(req: Request) {
+  if (LEGACY) return NextResponse.json({ error: 'The archived deployment is read-only.' }, { status: 409 });
   const key = process.env.SIMULATOR_PRIVATE_KEY as Hex | undefined;
   if (!key) return NextResponse.json({ error: 'The customer simulator is not configured on this deployment.' }, { status: 503 });
   const body = await req.json().catch(() => ({}));
@@ -92,6 +100,8 @@ export async function POST(req: Request) {
   if (!isAddress(merchant)) return NextResponse.json({ error: 'Invalid merchant address.' }, { status: 400 });
   if (limited(merchant.toLowerCase())) return NextResponse.json({ error: 'Slow down — one simulated customer every 20 seconds, 25 a day.' }, { status: 429 });
 
+  const version = await publicClient.readContract({address:ACCRUE,abi:accrueAbi,functionName:'VERSION'}).catch(()=>0n);
+  if (version !== 2n) return NextResponse.json({error:'Simulator requires v2.'},{status:409});
   const all = customers(key);
   if (all.some((c) => c.account.address.toLowerCase() === merchant.toLowerCase()))
     return NextResponse.json({ error: 'A simulated customer cannot pay itself.' }, { status: 400 });
@@ -113,9 +123,9 @@ export async function POST(req: Request) {
       }
     }
 
-    const amount = BigInt(5 + Math.floor(Math.random() * 76)) * 1_000_000n + BigInt(Math.floor(Math.random() * 100)) * 10_000n;
+    const amount = [12000000n, 18000000n, 30000000n][turn];
 
-    // Balance: decrypted once per warm instance (for this customer only), then tracked locally.
+    // Reconcile this simulator wallet before every attempt.
     if (c.balance === undefined) {
       const h = (await publicClient.readContract({ address: TOKEN, abi: tokenAbi, functionName: 'confidentialBalanceOf', args: [c.account.address] })) as Hex;
       c.balance = 0n;
@@ -124,10 +134,10 @@ export async function POST(req: Request) {
         c.balance = BigInt(out[h] ?? out[h.toLowerCase() as Hex] ?? 0n);
       }
     }
-    if (!c.operator) {
+    {
       c.operator = await publicClient.readContract({ address: TOKEN, abi: tokenAbi, functionName: 'isOperator', args: [c.account.address, ACCRUE] });
       if (!c.operator) {
-        await write(c.account, TOKEN, tokenAbi, 'setOperator', [ACCRUE, Math.floor(Date.now() / 1000) + 365 * 86_400]);
+        await write(c.account, TOKEN, tokenAbi, 'setOperator', [ACCRUE, Math.floor(Date.now() / 1000) + 3600]);
         c.operator = true;
       }
     }
@@ -137,7 +147,7 @@ export async function POST(req: Request) {
         (async () => {
           await write(c.account, UNDERLYING, erc20Abi, 'mint', [c.account.address, TOP_UP]);
           const { txHash } = await c.sdk.createWrappedToken(TOKEN).shield(TOP_UP);
-          await mined(txHash);
+          if ((await mined(txHash)).status !== 'success') throw new Error('Shield reverted');
           c.balance! += TOP_UP;
         })(),
       );
@@ -148,7 +158,7 @@ export async function POST(req: Request) {
     const handle = typeof encryptedValues[0] === 'string' ? encryptedValues[0] : toHex(encryptedValues[0] as unknown as Uint8Array);
     const proof = typeof inputProof === 'string' ? inputProof : toHex(inputProof as unknown as Uint8Array);
     const hash = await write(c.account, ACCRUE, accrueAbi, 'pay', [merchant, handle, proof]);
-    c.balance -= amount;
+    c.balance = undefined; // re-read actual balance, including zero movement
     // The amount is deliberately not returned: the merchant unseals it like any other payment.
     return NextResponse.json({ ok: true, hash, payer: c.account.address, customer: turn + 1, simulated: true, ms: Date.now() - started });
   } catch (e) {

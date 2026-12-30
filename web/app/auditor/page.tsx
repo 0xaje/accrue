@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import { isAddress, type Address } from 'viem';
 
-import { Sealed } from '@/components/sealed';
+import { Snapshot } from '@/components/snapshot';
 import { Badge, Card, Empty, Eyebrow, H1, TextLink } from '@/components/ui';
-import { WINDOW_DAYS, short } from '@/lib/config';
+import { short } from '@/lib/config';
 import { useMerchant, useMerchants } from '@/lib/hooks';
 import { useTx } from '@/lib/use-tx';
 
@@ -23,7 +23,7 @@ export default function AuditorPage() {
       <Eyebrow>Auditor view</Eyebrow>
       <H1 className="mt-3">Verify a business’s revenue — with its consent.</H1>
       <p className="mt-4 max-w-2xl text-lg text-ink-2">
-        An accountant, tax adviser or grant officer reads the same encrypted figures the merchant sees, once the merchant adds their address. Without
+        An auditor gets one rolling total at the time of each grant. Earlier snapshots remain readable after removal. Without
         that grant, Zama’s access list refuses the decryption.
       </p>
 
@@ -69,16 +69,15 @@ export default function AuditorPage() {
               )}
             </div>
             <div className="mt-6 grid gap-6 sm:grid-cols-2">
-              <Sealed handle={m.data.rolling} label={`Revenue · last ${WINDOW_DAYS} days`} size="lg" who="the merchant and the auditors they added" />
-              <Sealed handle={m.data.lifetime} label="Lifetime revenue" size="lg" who="the merchant and the auditors they added" />
+              <Snapshot merchant={target} />
             </div>
             <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-line pt-5 text-sm">
-              <div><dt className="text-muted">Customers</dt><dd className="font-display text-2xl">{m.data.payerCount}</dd></div>
+              <div><dt className="text-muted">Submitting wallets</dt><dd className="font-display text-2xl">{m.data.payerCount}</dd></div>
               <div><dt className="text-muted">Payments</dt><dd className="font-display text-2xl">{m.data.paymentCount}</dd></div>
               <div><dt className="text-muted">Advances repaid</dt><dd className="font-display text-2xl">{m.data.completedLoans}</dd></div>
             </dl>
             <p className="mt-5 text-xs text-muted">
-              Not granted? Pressing Unseal will show the real refusal from the Zama KMS. Merchants add auditors on their <TextLink href="/merchant">desk</TextLink>.
+              Merchants add auditors on their <TextLink href="/merchant">desk</TextLink>.
             </p>
           </Card>
         )}

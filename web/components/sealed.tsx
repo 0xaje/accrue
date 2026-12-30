@@ -7,6 +7,7 @@ import type { Address, Hex } from 'viem';
 import { useAccount } from 'wagmi';
 
 import { decryptHandle, explainError, isSet } from '@/lib/accrue-client';
+import { paymentLabel } from '@/lib/finance';
 import { ACCRUE, money } from '@/lib/config';
 
 import { cx } from './ui';
@@ -17,7 +18,12 @@ const GLYPHS = '0123456789abcdef';
  * A value as the chain stores it: an FHE ciphertext handle. "Unseal" asks the Zama KMS to decrypt it for the
  * connected wallet (after an EIP-712 permit). If the wallet is not on the ACL, the refusal is shown as-is.
  */
-export function Sealed({
+export function Sealed(props: React.ComponentProps<typeof SealedValue>) {
+  const { address, chainId } = useAccount();
+  return <SealedValue key={[chainId, address, props.contract, props.handle].join(':')} {...props} />;
+}
+
+function SealedValue({
   handle,
   label,
   contract = ACCRUE,
@@ -29,7 +35,7 @@ export function Sealed({
   handle?: Hex | null;
   label?: string;
   contract?: Address;
-  format?: 'money' | 'bool' | 'raw';
+  format?: 'money' | 'bool' | 'raw' | 'payment';
   size?: 'sm' | 'md' | 'lg';
   autoHint?: string;
   /** Plain-language list of who can decrypt this value (mirrors the on-chain access list). */
@@ -61,7 +67,7 @@ export function Sealed({
   useEffect(() => {
     if (state !== 'open') return;
     const reduce = typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) return setDisplay(value);
+    if (reduce || format === 'payment') return setDisplay(value);
     let frame = 0;
     const total = 16;
     const id = setInterval(() => {
@@ -87,7 +93,7 @@ export function Sealed({
     setError(undefined);
     try {
       const v = await decryptHandle(sdk, handle!, contract);
-      const text = format === 'bool' ? (v ? 'Yes' : 'No') : format === 'raw' ? String(v) : money(BigInt(v as bigint));
+      const text = format === 'payment' ? paymentLabel(BigInt(v as bigint)) : format === 'bool' ? (v ? 'Yes' : 'No') : format === 'raw' ? String(v) : money(BigInt(v as bigint));
       setValue(text);
       setState('open');
     } catch (e) {

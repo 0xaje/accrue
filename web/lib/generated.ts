@@ -323,19 +323,8 @@ export const accrueAbi = [
     "type": "error"
   },
   {
-    "inputs": [
-      {
-        "internalType": "uint32",
-        "name": "have",
-        "type": "uint32"
-      },
-      {
-        "internalType": "uint32",
-        "name": "need",
-        "type": "uint32"
-      }
-    ],
-    "name": "NotEnoughPayers",
+    "inputs": [],
+    "name": "MissingSettlement",
     "type": "error"
   },
   {
@@ -920,6 +909,19 @@ export const accrueAbi = [
     "type": "function"
   },
   {
+    "inputs": [],
+    "name": "VERSION",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
     "inputs": [
       {
         "internalType": "uint256",
@@ -963,6 +965,35 @@ export const accrueAbi = [
       {
         "internalType": "uint64",
         "name": "",
+        "type": "uint64"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "name": "auditorSnapshot",
+    "outputs": [
+      {
+        "internalType": "euint64",
+        "name": "rolling",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint64",
+        "name": "at",
         "type": "uint64"
       }
     ],
@@ -1300,6 +1331,11 @@ export const accrueAbi = [
         "internalType": "uint256",
         "name": "loanId",
         "type": "uint256"
+      },
+      {
+        "internalType": "bytes",
+        "name": "decryptionProof",
+        "type": "bytes"
       }
     ],
     "name": "markDefault",
@@ -1615,6 +1651,25 @@ export const accrueAbi = [
     "type": "function"
   },
   {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "name": "pendingPayout",
+    "outputs": [
+      {
+        "internalType": "euint64",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
     "inputs": [],
     "name": "proofCount",
     "outputs": [
@@ -1834,6 +1889,13 @@ export const accrueAbi = [
       }
     ],
     "name": "requestSettlement",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "retryPayout",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"

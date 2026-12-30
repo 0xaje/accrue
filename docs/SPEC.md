@@ -1,3 +1,9 @@
+# V2 scope
+
+See README.md, PRIVACY.md, DECISIONS.md and RELEASE.md for v2 behavior, permissions and release criteria. The specification below describes the original version. In particular v2 removes lender access to the request and changing debt, verifies debt before default, uses private positive-wallet counts and issues one snapshot per auditor grant.
+
+## Historical v1 specification
+
 # Accrue — product and build spec
 
 ## One line

@@ -1,3 +1,4 @@
+import { LEGACY } from '@/lib/config';
 import type { Metadata, Viewport } from 'next';
 import { Instrument_Serif, Inter_Tight, JetBrains_Mono } from 'next/font/google';
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="grain bg-paper text-ink">
         <Providers>
           <SiteHeader />
+          {LEGACY && <aside className="bg-gold-soft px-4 py-2 text-center text-sm text-gold-ink">Archived v1 testnet · read-only. Its lenders can read changing debt. The v2 privacy changes await deployment. <a className="underline" href="/judge">Replay the demo</a></aside>}
           <main className="min-h-[calc(100dvh-8rem)] overflow-x-clip">{children}</main>
           <SiteFooter />
         </Providers>

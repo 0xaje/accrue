@@ -76,7 +76,7 @@ const ERRORS: Record<string, string> = {
   NotMerchant: 'Only the borrowing merchant can do that.',
   OfferInactive: 'This offer is paused.',
   LoanOutstanding: 'You already have an open advance. Repay it first.',
-  NotEnoughPayers: 'Not enough distinct paying customers yet for this offer.',
+  MissingSettlement: 'Balance changed. Request a new settlement check.',
   CooldownActive: 'Please wait for the application cooldown before asking again.',
   WrongStatus: 'The loan is not in the right state for that step.',
   TermNotOver: 'The loan term has not ended yet.',

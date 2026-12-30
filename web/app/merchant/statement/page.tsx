@@ -2,6 +2,7 @@
 
 import { Download, Eye, Printer } from 'lucide-react';
 import Link from 'next/link';
+import { formatUnits } from 'viem';
 import { useEffect, useMemo, useState } from 'react';
 
 import { ConnectButton } from '@/components/connect-button';
@@ -37,8 +38,8 @@ export default function StatementPage() {
   function downloadCsv() {
     const lines = [
       'payment_index,date_utc,customer,amount_usd,transaction',
-      ...rows.map((p) => [p.index, new Date(p.at * 1000).toISOString(), p.payer, fromUnits(values[p.amount]).toFixed(2), p.hash ?? ''].join(',')),
-      `,,TOTAL,${fromUnits(total).toFixed(2)},`,
+      ...rows.map((p) => [p.index, new Date(p.at * 1000).toISOString(), p.payer, formatUnits(values[p.amount], 6), p.hash ?? ''].join(',')),
+      `,,TOTAL,${formatUnits(total, 6)},`,
     ];
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: `accrue-statement-${current}.csv` });
@@ -111,7 +112,7 @@ export default function StatementPage() {
             <div className="grid grid-cols-3 gap-4 border-b border-line py-5">
               <Stat k="Payments" v={String(rows.length)} />
               <Stat k="Customers" v={String(customers)} />
-              <Stat k="Total received" v={allOpen ? money(total) : 'sealed'} />
+              <Stat k="Gross sales before repayments" v={allOpen ? money(total) : 'sealed'} />
             </div>
             <table className="mt-4 w-full text-[15px]">
               <thead>
