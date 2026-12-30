@@ -1,7 +1,7 @@
 // Existing verified pilot only. No signing before the next UTC trading day.
 import {mkdirSync,renameSync,unlinkSync} from 'node:fs';
 import {encodeFunctionData} from 'viem';
-import {eligible,reconcile,step} from './pilot-journal.mjs';
+import {eligible,reconcile,step,withOperator} from './pilot-journal.mjs';
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {createWalletClient,createPublicClient,http,parseAbi,keccak256,concat,toHex} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
@@ -119,22 +119,16 @@ async function run(){
     return receipt;
   }
   async function payment(name,n,amount){
-    const grant=name+' grant',revoke=name+' revoke';
-    if(!has(name)){
-      check((await info())[3]===BigInt(n-1));
-      if(!has(grant))check(!await operator());
-    }
-    await send(grant,a,token,'setOperator',async()=>[core,Number(await clock())+900]);
-    let receipt;
-    try{
-      receipt=await send(name,a,core,'pay',async()=>{
-        check(!has(revoke)&&await operator());
+    if(!has(name))check((await info())[3]===BigInt(n-1));
+    const receipt=await withOperator({
+      name,has,active:operator,
+      grant:key=>send(key,a,token,'setOperator',async()=>[core,Number(await clock())+900]),
+      revoke:key=>send(key,a,token,'setOperator',async()=>[core,0]),
+      pay:()=>send(name,a,core,'pay',async()=>{
+        check(await operator());
         return [m.address,...await encrypt(a,core,amount)];
-      });
-    }finally{
-      await send(revoke,a,token,'setOperator',async()=>[core,0]);
-    }
-    check(!await operator());
+      })
+    });
     const row=await read(core,'payment',m.address,BigInt(n));
     same(row.payer,a.address);
     check(BigInt(row.blockNumber)===receipt.blockNumber);

@@ -40,3 +40,36 @@ export function reconcile(before,after,principal,owed,claim){
   assert.deepEqual(deltas,[316000000n,54000000n,-320000000n]);
   return deltas.map(n=>Number(n/1000000n));
 }
+
+// A timeout before payment signing can leave a grant expired or revoked.
+// Only renew after resolving every previous grant and revoke. Once a payment
+// hash exists, reconcile it without ever granting again.
+export async function withOperator({name,has,active,grant,revoke,pay}){
+  const grants=['',' 2',' 3'].map(s=>[name+' grant'+s,name+' revoke'+s]);
+  const sent=has(name);
+  const last=grants.findLastIndex(([g])=>has(g));
+  assert.ok(!sent||last>=0,'Missing grant history');
+  for(const [i,[g,r]] of grants.entries()){
+    if(i<last){
+      assert.ok(has(g)&&has(r),'Incomplete grant history');
+      await grant(g);
+      await revoke(r);
+      continue;
+    }
+    if(!has(g))assert.ok(!await active(),'Unexpected existing allowance');
+    await grant(g);
+    const closed=has(r);
+    if(!sent && (closed||!await active())){
+      await revoke(r);
+      continue;
+    }
+    try{
+      return await pay();
+    }finally{
+      await revoke(r);
+      // A later payment may already hold a different recorded grant.
+      if(!closed)assert.ok(!await active(),'Allowance still active');
+    }
+  }
+  throw Error('Grant retry limit reached');
+}
