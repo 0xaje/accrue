@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
-export function DeskSections({ panels }: { panels: Record<string, ReactNode> }) {
-  const [current, select] = useState('Overview');
+export function DeskSections({ panels, initial = 'Overview' }: { panels: Record<string, ReactNode>; initial?: string }) {
+  const [current, select] = useState(initial);
   return <>
     <nav aria-label="Dashboard" className="my-6 flex flex-wrap gap-1 border-b border-line pb-4">
       {Object.keys(panels).map(item => (

@@ -20,8 +20,10 @@ export default function Sandbox({ guided = false }: { guided?: boolean }) {
   const privateView=view==='Merchant';
   return <div className={guided ? "mt-6" : "mx-auto max-w-6xl px-4 py-10 sm:px-6"}>
     <div className="flex flex-wrap items-center justify-between gap-3"><Eyebrow>{guided ? 'Repayment check' : 'Financing sandbox'}</Eyebrow><Badge tone="gold">Local simulation</Badge></div>
-    {guided ? <h2 className="mt-4 font-display text-3xl">Would $400 fit today?</h2> : <H1 className="mt-4">Which sales count?</H1>}
-    <p className="mt-3 max-w-2xl text-ink-2">{guided ? 'The recorded loan used earlier rules. At $500 in monthly sales, 20% brings in $300 over 90 days. The $400 advance costs $432 to repay. Try changing the requested advance to $250.' : <>Model repayment capacity from verified net sales with two buyers and a 30-day sales history. These are synthetic examples. Switching views illustrates privacy. Nothing is signed or sent to a contract.</>}</p>
+    {guided ? <h2 className="mt-4 font-display text-3xl">What could Ada repay in 90 days?</h2> : <H1 className="mt-4">Which sales count?</H1>}
+    <p className="mt-3 max-w-2xl text-ink-2">{guided
+      ? 'The verified pilot tests whether projected repayments cover the advance and fee. This local example assumes a 20% repayment share and an 8% fee. No money moves.'
+      : 'Try sample sales and refunds. Switching roles illustrates who can see each amount. Nothing is signed or sent to a contract.'}</p>
     {!guided && (<div className="my-6 flex flex-wrap gap-2">{examples.map(e=><button key={e.label} aria-pressed={e.label===sample.label} className={cx('rounded-full border border-line px-4 py-2 text-sm',sample.label===e.label?'bg-gold text-black':'bg-card')} onClick={()=>setSample(e)}>{e.label}</button>)}</div>)}
     <div className="my-4 flex flex-wrap gap-2">{['Merchant','Lender','Public'].map(v=><button key={v} aria-pressed={v===view} className={cx('rounded-xl px-4 py-2',v===view?'bg-sealed text-white':'bg-paper-2')} onClick={()=>setView(v)}>{v}</button>)}</div>
     <div className="grid gap-5 lg:grid-cols-2">
@@ -39,7 +41,7 @@ export default function Sandbox({ guided = false }: { guided?: boolean }) {
           ))}
         </div>
         {!p && <p role="alert" className="mt-3 text-no">Enter a positive advance up to $1 million and a refund from $0 to $300. Use at most two decimals.</p>}
-        <p className="my-4 text-sm text-muted">Two buyers paid $300 and $200 on separate days. A refund reduces the sales that count.</p>
+        <p className="my-4 text-sm text-muted">Two buyers paid $300 and $200 on separate days. Try a $250 request, then refund $150 to buyer A.</p>
         <Link className="underline" href="/sandbox">Explore all scenarios</Link>
       </Card>}
       <div className="min-w-0 space-y-4">
@@ -52,10 +54,12 @@ export default function Sandbox({ guided = false }: { guided?: boolean }) {
               <div className="bg-gold" style={{width:p.gross?100*p.net/p.gross+'%':'0%'}}/>
             </div>
             <div className="flex justify-between gap-2"><span>Verified after refunds</span><b className="text-gold">{money(p.net)}</b></div>
-            <p className="mt-3 text-sm text-stone-300">Principal limit {money(p.limit)} at the historical sales pace. Excluded {money(p.gross-p.net)} in unverified sales and returns.</p>
+            <p className="mt-3 text-sm text-stone-300">{guided
+              ? <>At this pace, projected repayments total {money(p.projected)}. The request would cost {money(p.requestedCost)} including the fee.</>
+              : <>Excluded {money(p.gross-p.net)} in unverified sales and returns.</>} The amount cap is {money(p.limit)}. All other checks must also pass.</p>
           </>}
           {!privateView && <p className="mt-4">Sales, refunds, rule results and changing debt stay sealed.</p>}
-          {p?.approved && view!=='Public' && <p className="mt-4">Funded {money(sample.ask)} · Due {money(p.due)}</p>}
+          {p?.approved && view!=='Public' && <p className="mt-4">Simulated advance {money(sample.ask)} · Due {money(p.due)}</p>}
         </Card>
         {p && privateView && <Card><Eyebrow>Private checks</Eyebrow>
           <ul className="mt-3 divide-y divide-line">{p.checks.map(([label,ok])=><li key={label} className="flex justify-between gap-2 py-2 text-sm">{label}<b className={ok?'text-ok':'text-no'}>{ok?'Pass':'Fail'}</b></li>)}</ul>

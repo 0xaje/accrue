@@ -1,6 +1,21 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {examples,evaluate,trackedLoan,isStarter,starterLender} from '../lib/pilot.ts';
+test('a declined request has an estimated cost but creates no debt',()=>{
+  const quote=(ask,refund=0)=>evaluate({...examples[0],open:0,ask,refund});
+  const initial=quote(400);
+  assert.equal(initial.requestedCost,432);
+  assert.equal(initial.projected,300);
+  assert.equal(initial.due,0);
+  assert.equal(quote(277.77).approved,true);
+  assert.equal(quote(277.78).approved,false);
+  assert.equal(quote(250).due,270);
+  const refunded=quote(250,150);
+  assert.equal(refunded.projected,210);
+  assert.equal(refunded.approved,false);
+  assert.equal(refunded.limit,194.44);
+  assert.equal(quote(250,100).limit,222.22);
+});
 test('six synthetic cases separate approval from cash flow',()=>{
   const cases=examples.map(evaluate);
   assert.deepEqual(cases.map(s=>s.approved),[true,false,false,false,true,true]);

@@ -1,5 +1,7 @@
 # Release evidence and limits
 
+The homepage fixes the example at the two sales in Ada’s replay, so a snapshot grant never appears to reveal future payments. The planner distinguishes the offer limit from projected repayment by maturity. Returning from the standalone planner opens Financing. Only the request form consumes the draft so the embedded estimate cannot clear it first.
+
 Keep the open loan replay, the two-day historical pilot and the upgraded pilot distinct. The verified page links each upgraded day-one receipt using only public action names and hashes generated from the recorded run. The public check compares both first-day runs and the original second day with chain 97. Only claim a successful collection after reconciling the encrypted receipt and wallet changes.
 
 The simulator rejects malformed payment counts before reading wallet configuration, checks the gas top-up receipt and reads the payment count again before submitting. This reduces stale requests during encryption. It cannot serialize independent onchain checkouts. The simulator produces test payments only.

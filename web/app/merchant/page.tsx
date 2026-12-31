@@ -101,7 +101,7 @@ function Desk() {
         </div>
       </div>
 
-      <DeskSections panels={{
+      <DeskSections initial={location.hash === '#financing' || new URLSearchParams(location.search).has('offer') ? 'Financing' : 'Overview'} panels={{
         Overview: <>
           <p className="mb-5 text-sm text-muted">Testnet receipts include simulated payments. They do not verify commercial sales.</p>
           <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">

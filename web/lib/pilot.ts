@@ -32,10 +32,12 @@ export function evaluate(s: Sample) {
   ];
   const approved=checks.every(([,ok])=>ok);
   // cents × percent gives hundredths of a cent.
-  const due=approved?ask*(100+s.fee):0;
+  const cost=ask*(100+s.fee);
+  const due=approved?cost:0;
   const perDay=daily*s.share;
   const paid=Math.min(due,perDay*s.term);
   return {gross:(a+b+open)/100,net:net/100,limit:limit/100,checks,approved,due:due/10000,paid:paid/10000,
+    requestedCost:cost/10000,projected:net*s.term*s.share/300000,
     remaining:(due-paid)/10000,keep:(daily*100*s.term-paid)/10000,
     days:due&&perDay?Math.ceil(due/perDay):null};
 }

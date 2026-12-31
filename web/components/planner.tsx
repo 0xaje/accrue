@@ -14,7 +14,10 @@ export default function Planner({ embedded = false }: { embedded?: boolean }) {
   const [term, setTerm] = useState('90');
   const [daily, setDaily] = useState('16.67');
   const [selected,setSelected] = useState('');
-  useEffect(() => { setSelected(new URLSearchParams(location.search).get('offer') ?? ''); }, []);
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get('offer');
+    if (id && /^[1-9]\d{0,17}$/.test(id)) setSelected(id);
+  }, []);
   useEffect(() => {
     const o = offers.data?.find(x => String(x.id) === selected);
     if (!o) return;
@@ -36,13 +39,13 @@ export default function Planner({ embedded = false }: { embedded?: boolean }) {
   const [decline,setDecline]=useState('0');
   useEffect(()=>{
     setAsk('400');
-    if(!address || !selected)return;
+    if(embedded || !address || !selected)return;
     try{
       const draft=sessionStorage.getItem('plan:'+ACCRUE+':'+address+':'+selected);
       if(draft) setAsk(draft);
       sessionStorage.removeItem('plan:'+ACCRUE+':'+address+':'+selected);
     }catch{}
-  },[address,selected]);
+  },[address,selected,embedded]);
   const p = useMemo(() => {
     return estimate(+daily, +ask, +ratio, +share, +fee, +cap, +term);
   }, [daily, ask, ratio, share, fee, cap, term]);
@@ -80,12 +83,12 @@ export default function Planner({ embedded = false }: { embedded?: boolean }) {
         <Card>
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <p className="text-xs text-muted">Estimated limit</p>
+              <p className="text-xs text-muted">Offer limit</p>
               <p className="font-display text-3xl">{money(p.limit)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted">Ratio and cap</p>
-              <p className={`font-display text-3xl ${p.approved ? 'text-ok' : 'text-no'}`}>{p.approved ? 'Within limit' : 'Check inputs'}</p>
+              <p className="text-xs text-muted">Repayment by due date</p>
+              <p className={`font-display text-3xl ${p.approved && !p.shortfall ? 'text-ok' : 'text-no'}`}>{!p.approved ? 'Check inputs' : p.shortfall ? 'Shortfall' : 'On track'}</p>
             </div>
             <div>
               <p className="text-xs text-muted">Repaid in about</p>
@@ -116,11 +119,11 @@ export default function Planner({ embedded = false }: { embedded?: boolean }) {
               Enter valid terms and a positive amount within the projected limit.
             </p>
           )}
-          <p className="mt-6 text-sm">
-            <a className="underline" href={selected?'/merchant?offer='+selected:'/merchant'} onClick={()=>{
+          {!embedded && <p className="mt-6 text-sm">
+            <a className="underline" href={selected?'/merchant?offer='+selected+'#financing':'/merchant#financing'} onClick={()=>{
               if(selected && address && p.approved)try{sessionStorage.setItem('plan:'+ACCRUE+':'+address+':'+selected,ask)}catch{}
-            }}>Review actual terms on the merchant desk</a>
-          </p>
+            }}>Review terms in Financing</a>
+          </p>}
         </Card>
       </div>
       <Card className="mt-5">

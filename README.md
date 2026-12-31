@@ -8,7 +8,13 @@ BNB Privacy Hackathon · Zama · testnet only · no real funds
 
 ## Start here
 
-**[Try the guided demo](https://accrue-credit.vercel.app/judge)** · No wallet required. Compare Merchant and Public on the first payment. Click **Verify transaction** to inspect a real BSC testnet receipt. Steps 1–6 replay disclosed test figures. Step 7 runs a local calculation. Changing roles in the replay does not decrypt an onchain payment.
+**[Try the guided demo](https://accrue-credit.vercel.app/judge)** · No wallet required.
+
+1. Compare Merchant and Public on the first payment. Switching roles illustrates permissions using disclosed sample amounts. It does not decrypt live data.
+2. Follow the recorded loan through step 6. Choose **Verify transaction** on any step to inspect its BSC testnet receipt. The explorer shows activity. Only an authorised wallet can read a private amount.
+3. In step 7, change the request from $400 to $250. The simulated repayment budget is $300 and the smaller request costs $270 including fees. Enter a $150 refund. The budget drops to $210 and the decision flips back to declined. This is a local calculation.
+
+The $250 example starts with $500 in sales. The separate two-day affordability test targets $400 in net sales, where the same $250 request would exceed the $222.22 whole-cent cap. See [release progress](docs/PROGRESS.md) for what has been confirmed onchain.
 
 - [Use a test wallet](https://accrue-credit.vercel.app/demo) on open v2. Its simulator produces actual testnet payments, which do not establish commercial revenue.
 - [Inspect the processor pilots](https://accrue-credit.vercel.app/verified). Both use synthetic orders and separate testnet contracts. Only the upgraded pilot enforces the encrypted repayment cap.

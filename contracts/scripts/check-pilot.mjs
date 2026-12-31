@@ -1,7 +1,7 @@
 // Public, read-only smoke test. No wallet, signing API or local environment needed.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createPublicClient, fallback, http, parseAbi} from 'viem';
+import {createPublicClient, decodeFunctionData, fallback, http, parseAbi} from 'viem';
 
 const record = name => JSON.parse(readFileSync(new URL('../../deployments/'+name+'.json',import.meta.url)));
 const d = record('verified-bsc-testnet');
@@ -34,6 +34,8 @@ for (const [address,field,expected] of [
 ]) {
   same(await rpc.readContract({address,abi:parseAbi(['function '+field+'() view returns (address)']),functionName:field}),expected);
 }
+const dayOf = async block => (await rpc.getBlock({blockNumber:BigInt(block)})).timestamp / 86400n;
+const operatorAbi = parseAbi(['function setOperator(address operator,uint48 until)']);
 async function verifyFirstDay(d,run) {
   assert.equal(run.chainId,97);
   assert.equal(run.completed,true);
@@ -59,6 +61,15 @@ async function verifyFirstDay(d,run) {
   }
   assert.deepEqual(operators.slice(0,3),operators.slice(3));
   assert.equal(new Set(operators).size,3);
+  const saleDays=await Promise.all(transactions.filter(t=>t.action==='pay').map(t=>dayOf(t.block)));
+  assert.equal(saleDays[0],saleDays[1],'First-day payments span different UTC days');
+  // An expired allowance also reads as inactive. Check the actual revoke calls.
+  for(const step of transactions.slice(-3)){
+    const tx=await rpc.getTransaction({hash:step.hash});
+    const {args}=decodeFunctionData({abi:operatorAbi,data:tx.input});
+    same(args[0],d.core);
+    assert.equal(Number(args[1]),0);
+  }
   for(const account of operators.slice(0,3)){
     const active=await rpc.readContract({address:d.token,abi:parseAbi(['function isOperator(address,address) view returns(bool)']),functionName:'isOperator',args:[account,d.core]});
     assert.equal(active,false,'Unexpected active pilot operator grant');
@@ -69,6 +80,10 @@ async function verifyFirstDay(d,run) {
 }
 const transactions=await verifyFirstDay(d,run);
 const second=record('verified-second-day');
+assert.equal(second.chainId,97);
+const firstDay=await dayOf(transactions.find(t=>t.action==='pay').block);
+const nextDay=await dayOf(second.steps.find(t=>t.name==='sale').block);
+assert.ok(nextDay>firstDay && nextDay-firstDay<30n,'Expected two trading days in the same revenue window');
 same(second.core,d.core);
 same(second.ledger,d.ledger);
 assert.equal(second.completed,true);
@@ -90,6 +105,7 @@ same(capped.core,'0xc9d45b190968e04264bcb7c3036a8998201818bd');
 same(capped.token,d.token);
 const upgraded=await verifyFirstDay(capped,record('affordability-run'));
 const creation=await rpc.getTransactionReceipt({hash:capped.hash});
+assert.equal(creation.blockNumber,BigInt(capped.block));
 same(creation.contractAddress,capped.core);
 same(creation.from,d.admin);
 assert.equal(creation.status,'success');

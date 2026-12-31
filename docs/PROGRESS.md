@@ -1,5 +1,7 @@
 # Release review · 31 December 2026
 
+The browser checks cover all four homepage roles and the change in projected repayments from $300 to $210 after the sample refund. A local mock wallet returned a $231 draft to Financing. The read-only pilot check validates UTC sale days and the six explicit first-day revocations across both deployments. No second-day transaction was sent for the upgrade.
+
 The wallet-free [guided demo](https://accrue-credit.vercel.app/judge) replays open v2 and finishes with a local calculation. The verified pilots are separate. The live test of open v2 Starter loan #4 used a 5% fee. The merchant verified $5 principal and zero debt. Settlement required one retry. The lender decrypted a $5.25 receipt. [Request](https://testnet.bscscan.com/tx/0x7dbd98c48e0b900fd226410a64669dc2d693b511ef5db760e13ad39e52f6d8b8) · [Settlement](https://testnet.bscscan.com/tx/0xed9cb2bfafab75b05ec0e3fa35a3f8f7e3f866080c881b4ccfa9e1063613e0c7) · [Collection](https://testnet.bscscan.com/tx/0x7a5b4c4b9ee4177caff7d087631643ed30d455dd088ebb1fcb89cdabceb54b94).
 
 The upgraded pilot’s second day is pending. The first-day sale and preflight both fell on UTC day 20818. The earliest next trading day starts on 1 January 2027 at 00:00 UTC. An independent endpoint verified 17 day-one transactions and three revoked operator grants. A one-day rejection cannot establish the affordability cap. The next run must use the upgraded core and the existing private journal. No new deployment is required.
