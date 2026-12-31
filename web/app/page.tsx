@@ -6,9 +6,9 @@ import { LiveStats } from '@/components/live-stats';
 import { Eyebrow, H2 } from '@/components/ui';
 
 const STEPS = [
-  { icon: Store, title: 'Get paid', body: 'Share a payment link. Your customers pay you and the amounts stay encrypted.' },
-  { icon: Landmark, title: 'Access capital', body: 'Choose an offer. Accrue checks your encrypted sales against the lender’s terms.' },
-  { icon: Split, title: 'Repay automatically', body: 'A share of each new sale through Accrue goes toward repayment until the advance is paid off.' },
+  { icon: Store, title: 'Get paid', body: 'Share a payment link. In our verified revenue pilot, a simulated payment processor confirms each sale. Refunds reduce the total.' },
+  { icon: Landmark, title: 'Check your limit', body: 'The pilot uses 30 days of verified sales to estimate how much you can repay on time, including the fee. That sets a cap on your advance.' },
+  { icon: Split, title: 'Repay automatically', body: 'An agreed percentage of each sale through Accrue goes toward repayment. Deductions stop once you’ve paid the advance and fee.' },
 ];
 
 const MATRIX: { what: string; m: boolean; l: boolean | 'bit'; a: boolean | 'consent'; p: boolean | 'bit' }[] = [
@@ -41,7 +41,7 @@ export default function Home() {
             <em className="text-gold-ink">Keep your business private.</em>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-2">
-            Get working capital without sharing individual sales with a lender. Repay from future payments through Accrue.
+            Zama lets Accrue check whether you qualify for an advance while your sales stay encrypted. Repay from future sales through Accrue.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/#launch" className="focus-ring inline-flex items-center gap-2 rounded-full bg-gold px-5 py-3 font-medium text-[#17150f] shadow-[inset_0_-2px_0_rgba(0,0,0,0.15)] hover:brightness-105">
@@ -74,8 +74,8 @@ export default function Home() {
         <Eyebrow>Privacy</Eyebrow>
         <H2 className="mt-3">What can a lender see?</H2>
         <p className="mt-4 max-w-2xl text-lg text-ink-2">
-          Zama lets Accrue check your sales while the amounts stay encrypted. A lender can see the decision and the amount funded.
-          Wallet addresses, timing and repayment milestones remain public.
+          A lender can see whether you qualify and how much you borrow. Zama’s encryption keeps individual payment amounts
+          and your sales total private. Wallet addresses, transaction times and repayment milestones remain public.
         </p>
         <details className="mt-5">
           <summary className="cursor-pointer font-medium underline decoration-gold underline-offset-4">Compare access by role</summary>
