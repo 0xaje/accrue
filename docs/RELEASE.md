@@ -1,5 +1,9 @@
 # Accrue v2 release checklist
 
+## Hackathon scope
+
+Check the Zama computation, wallet permissions and public receipts on BNB Smart Chain testnet. The verified pilots use a simulated issuer. No external payment service or credentials are required for the replay or evidence review.
+
 ## Current boundary
 
 V2 runs on [BSC testnet](https://testnet.bscscan.com/address/0x5ec478c8651697d3655ce57f2a548d8a959c788a). [Sourcify](https://sourcify.dev/server/v2/contract/97/0x5ec478c8651697d3655ce57f2a548d8a959c788a) matched creation and runtime bytecode. The previous address is immutable v1. The app blocks v1 writes, including the simulator. Prior loans and grants remain on the earlier contract. Keep a separate path to the original client for outstanding v1 operations and do not remove it until historical positions have been reconciled.
@@ -25,7 +29,7 @@ Do not run this procedure to review the current release. Use the read-only check
 
 ## Pilot boundary
 
-Open v2 accepts simulator payments. Neither those payments nor a merchant's self-reported amount can be imported as verified sales. The [processor pilots](PROCESSOR.md) use separate contracts, synthetic orders and an issuer that compares settled amounts under encryption. The earlier InvoiceAccrue prototype is a separate local experiment.
+Open v2 accepts simulator payments. Neither those payments nor a merchant's self-reported amount can be imported as verified sales. The [verified revenue pilots](PROCESSOR.md) use separate contracts, synthetic orders and an issuer that compares settled amounts under encryption. The earlier InvoiceAccrue prototype is a separate local experiment.
 
 For release review, use `node scripts/check-pilot.mjs` from contracts. This checks the original and upgraded deployments, 47 historical receipts, operator status and published evidence. Use `--local` with the production build running on 127.0.0.1:3197 before publishing. The read-only trading-day check is `node scripts/second-day.mjs --affordability`. Follow [the recovery notes](PROGRESS.md) for a pending run. Never repeat the completed original cycle.
 

@@ -71,8 +71,9 @@ try {
     await page.getByRole('button',{name:'Public',exact:true}).click();
     assert.equal(await page.locator('input').count(),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-    await page.getByRole('link',{name:'Processor pilot'}).click();
+    await page.getByRole('link',{name:'Verified revenue pilot'}).click();
     await page.getByRole('heading',{name:'From checkout to eligible sales'}).waitFor();
+    await page.getByText(/A simulated issuer knows the test order amount.*Zama FHE/).waitFor();
     await page.getByText(/Upgraded pilot receipts/).click();
     assert.equal(await page.getByRole('link',{name:/^Pilot transaction /}).count(),17);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

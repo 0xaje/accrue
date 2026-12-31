@@ -1,3 +1,7 @@
+# Hackathon scope
+
+The replay and evidence review use BNB Smart Chain testnet receipts and Zama FHE. Verified revenue uses a simulated issuer. External payment testing is outside the submission checklist. The upgraded second-day evidence remains separate from the original pilot.
+
 # Release review · 31 December 2026
 
 The browser checks cover all four homepage roles and the change in projected repayments from $300 to $210 after the sample refund. A local mock wallet returned a $231 draft to Financing. The read-only pilot check validates UTC sale days and the six explicit first-day revocations across both deployments. No second-day transaction was sent for the upgrade.
@@ -20,7 +24,7 @@ The original pilot completed its [two-day cycle](../deployments/verified-second-
 
 The Public pilot checks workflow runs twice daily at 03:23 and 15:23 UTC. It reads the two pilot deployments, 47 historical receipts and the live verified, sandbox and judge pages without a signer. Run `node scripts/check-pilot.mjs` from contracts to reproduce. Provider rotation or retiring an evidence page requires an intentional update to this check. Keep second-day evidence separate from the original run.
 
-Added VerifiedAccrue, VerifiedLedger, a separate test-mode provider adapter, sandbox, stress forecast, deployment tooling and isolated console. The original deployment and replay remain v2. See [pilot operations](PROCESSOR.md) and [field protocol](FIELD-TRIAL.md). A real provider session, independent review, field observations and physical device tests remain open.
+Added VerifiedAccrue, VerifiedLedger, a separate test-mode provider adapter, sandbox, stress forecast, deployment tooling and isolated console. The original deployment and replay remain v2. See [pilot operations](PROCESSOR.md) and [field protocol](FIELD-TRIAL.md). Independent review, field observations and physical device tests remain open for production readiness.
 
 The [pilot deployment](../deployments/verified-bsc-testnet.json) used the original deployer on chain 97. In the [synthetic run](../deployments/verified-run.json), two receipts totaling $500 less a $150 return left $350 eligible before applying the trading-day rule. The merchant could read the adjusted sale and the lender could not. The $50 request was declined with zero principal because sales covered one UTC day. The following day a $50 sale brought net receipts to $400. A $50 advance was repaid by routing $54 from $270 in sales. Wallet changes were +$316 merchant, +$54 lender and -$320 payer.
 

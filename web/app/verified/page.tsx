@@ -29,9 +29,9 @@ export default function VerifiedPage(){
   const {address,chainId}=useAccount();
   const configured=core && ledger && isAddress(core) && isAddress(ledger) && core.toLowerCase()!==ACCRUE.toLowerCase() && core!==zeroAddress && ledger!==zeroAddress;
   return <div className="mx-auto max-w-5xl space-y-6 px-4 py-12 sm:px-6">
-    <Eyebrow>Processor pilot · BSC testnet</Eyebrow>
+    <Eyebrow>Verified revenue pilot · BSC testnet</Eyebrow>
     <H1>From checkout to eligible sales</H1>
-    <p className="max-w-3xl text-ink-2">This pilot uses a simulated payment processor and test tokens. The processor checks the order. The contract compares its encrypted figure with the actual payment and deducts refunds. Matching amounts alone cannot rule out collusion.</p>
+    <p className="max-w-3xl text-ink-2">A simulated issuer knows the test order amount. On BNB Smart Chain testnet, the contract uses Zama FHE to compare it with the settled payment and subtract refunds while amounts stay encrypted. A match cannot prove the sale was genuine.</p>
     <div className="grid gap-4 sm:grid-cols-3">{[
       ['01 · Receive','Payments repay existing debt. Unconfirmed receipts add nothing to borrowing power.'],
       ['02 · Reconcile','Up to eight confirmations per 30-day window. Returns reduce net sales on the original sale date.'],
@@ -118,7 +118,7 @@ function Console({account,vault,registryAddress}:{account:Address;vault:Address;
   return <section className="space-y-5">
     <Card>
       <Badge tone="info">Separate pilot</Badge>
-      <p className="my-3">Processor {short(provider)} · <a className="underline" href={addrUrl(vault)}>Contract {short(vault)}</a> · {String(offers)} offers · {String(loans)} applications</p>
+      <p className="my-3">Test issuer {short(provider)} · <a className="underline" href={addrUrl(vault)}>Contract {short(vault)}</a> · {String(offers)} offers · {String(loans)} applications</p>
       <p className="mb-4 text-sm">Use existing shielded test dollars. This permission applies only to the pilot. Anyone can see wallet addresses, event timing and references.</p>
       <div className="flex flex-wrap gap-2">
         {!me[0]&&action('Register pilot merchant',({send})=>send({...c,functionName:'registerMerchant',args:['Pilot merchant']}))}
@@ -134,8 +134,8 @@ function Console({account,vault,registryAddress}:{account:Address;vault:Address;
         setPhase('encrypting');const e=await encryptAmount(tx.sdk,account,toUnits(amount),vault);
         return send({...c,functionName:'pay',args:[target,e.handle,e.proof]});
       },!operator||!valid||!canPay)}</div>
-      <p className="mt-4 text-sm">A mined payment can move zero. Check the credited amount before fulfilling an order. The processor reconciles records separately.</p>
-      {me[0]&&<><h3 className="mt-5 font-semibold">{String(me[3])} receipts · processor records</h3>
+      <p className="mt-4 text-sm">A mined payment can move zero. Check the credited amount before fulfilling an order. The test issuer confirms orders separately.</p>
+      {me[0]&&<><h3 className="mt-5 font-semibold">{String(me[3])} receipts · issuer records</h3>
         {rows.map(r=>r&&<div className="mt-3 grid gap-3 border-t border-line py-3 sm:grid-cols-3" key={r.ref}>
           <p>{short(r.ref)} · {new Date(r.day*86400000).toISOString().slice(0,10)} UTC</p>
           <Sealed label="Matched" contract={registryAddress} handle={r.gross} who="merchant"/>

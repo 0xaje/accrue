@@ -95,3 +95,7 @@ The contract is deployed by a wallet that does nothing else (`0xa1F8…b842`). I
 
 ## D20 — Defaults stay lender-triggered; the merchant is told to prove repayment first
 A full review found that after the term a lender can mark an advance defaulted even when it was fully repaid but never proven repaid, because the contract cannot read the encrypted amount owed without a KMS-proven settlement. Fixing this in the contract (a fresh settlement check before any default) means a redeploy and a new evidence run. For the hackathon build we kept the contract and instead: the merchant's loan card shows the term end and asks them to press “Prove it’s repaid” once they owe $0; the lender's card says to mark defaults only for unpaid advances; `docs/SECURITY.md` lists the gap. The lender gains nothing from a wrong default (the escrow is the same), only the merchant's record suffers.
+
+## Hackathon evidence
+
+Keep the optional provider adapter and its instructions together under contracts/scripts. Use synthetic orders to demonstrate encrypted matching, eligibility and repayment on BNB Smart Chain testnet. A matching amount cannot establish commercial authenticity.

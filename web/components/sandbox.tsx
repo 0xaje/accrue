@@ -76,6 +76,6 @@ export default function Sandbox({ guided = false }: { guided?: boolean }) {
         <p className="mt-5 text-sm text-muted">Assumes sufficient liquidity, no existing debt or holds, independent buyers and one routed sale per future day. Estimates exclude gas and token rounding.</p>
       </Card>:<Card><Eyebrow>{view} view</Eyebrow><p className="mt-4">{view==='Lender'?'The lender can check funded principal and public progress milestones.':'An observer can see the outcome, addresses, timing and offer terms.'} The public decision cannot explain why an application failed.</p></Card>}
     </div>
-    {!guided && <div className="mt-6 flex flex-wrap gap-6 underline"><Link href="/judge">Replay a recorded v2 loan</Link><Link href="/verified">Processor pilot</Link><Link href="/planner">Plan repayment</Link><Link href="/demo">Open the v2 testnet demo</Link></div>}
+    {!guided && <div className="mt-6 flex flex-wrap gap-6 underline"><Link href="/judge">Replay a recorded v2 loan</Link><Link href="/verified">Verified revenue pilot</Link><Link href="/planner">Plan repayment</Link><Link href="/demo">Open the v2 testnet demo</Link></div>}
   </div>;
 }

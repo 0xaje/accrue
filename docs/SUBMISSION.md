@@ -2,7 +2,7 @@
 
 ## One sentence
 
-Accrue helps a merchant prove sales qualify for working capital and repay an advance from future checkout payments, while keeping individual amounts encrypted.
+Accrue uses Zama FHE on BNB Smart Chain to check whether a merchant qualifies for working capital and collect repayments from future sales without publishing individual amounts.
 
 ## Three-minute demo script
 
@@ -22,7 +22,7 @@ Each row lasts ten seconds. The video uses synthetic narration, actual screens a
 | 90-100 | The lender collects | A second sale clears the remaining debt. The lender collects four hundred and thirty two dollars. All four wallet changes reconcile. |
 | 100-110 | Could Ada afford it? | Those later sales were unusually strong. At five hundred dollars a month, repayment takes about a hundred and thirty days. |
 | 110-120 | A smaller, safer limit | The updated pilot checks affordability under encryption. Projected collections of three hundred dollars must cover both the advance and the fee. |
-| 120-130 | Which sales count? | A processor must confirm a matching payment. The contract counts verified sales after refunds and excludes payments from the financing lender. |
+| 120-130 | Which sales count? | A simulated issuer supplies test orders. Zama checks encrypted amounts against settled payments. The contract counts verified sales after refunds and excludes payments from the financing lender. |
 | 130-140 | Refunds can change a decision | Here a return reduces borrowing power. The issuer knows the order. The lender still cannot read the merchant's underlying sales. |
 | 140-150 | One day is too short | In the original pilot, a synthetic issuer confirmed two purchases. After a refund, three hundred fifty dollars remained. One trading day failed. |
 | 150-160 | A second trading day | On day two, fifty dollars qualified. A later payment routed fifty four dollars to the lender. This run preceded the new affordability check. |
@@ -40,10 +40,13 @@ Each row lasts ten seconds. The video uses synthetic narration, actual screens a
 
 Before publication, refresh the status in post 5 and attach the approved video. This is an unpublished draft.
 
-## Field validation
+## Optional field research after the demo
 
 Invite three merchants and one lender with their consent. Ask each merchant to explain the fee, timing and public information after trying the planner. Ask which sales records they would disclose and when they would decline a loan. Ask the lender what evidence they would require before accepting invoice volume and how they would handle refunds. Record task completion, confusion, time, direct quotes with permission and resulting changes. No interviews are claimed here.
 
 ## Owner checklist
+
+- Open the [guided replay](https://accrue-credit.vercel.app/judge) and compare the merchant and public views. Explain which amounts Zama keeps encrypted and which decisions become public.
+- Inspect a BSC testnet receipt and trace repayment through collection. Distinguish the recorded loan from the local simulation and the separate [verified revenue pilots](PROCESSOR.md). The pilots use synthetic orders. No external payment account is needed.
 
 Confirm public code, live app, published X thread or article and three-minute video all open while signed out. Check the [HackQuest track](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon) and [Zama brief](https://www.zama.org/post/zama-developer-program-mainnet-season-6-build-confidential-finance-on-bnb-chain). Submit before 15 January 2027 at 23:59 UTC. Publication and submission require owner approval.

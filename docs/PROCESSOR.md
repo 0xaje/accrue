@@ -1,4 +1,6 @@
-# Processor-confirmed sales pilot
+# Verified revenue on BNB Smart Chain testnet
+
+Both pilots use synthetic orders and test tokens. A simulated issuer supplies the expected amount. Zama FHE lets the contract compare it with a settled payment without publishing either amount. This tests the encrypted calculation. The issuer remains responsible for the truth of each order. No external payment account is required.
 
 The open v2 ledger stays at its original address. VerifiedAccrue is a separate deployment using the same confidential token interface and v2 loan methods. It creates a VerifiedLedger with its own address and separate issuer and admin. InvoiceAccrue remains an earlier preauthorization experiment. This pilot reconciles payments **after** settlement.
 
@@ -12,14 +14,14 @@ The updated verified contract computes floor(net receipts * term days * repaymen
 
 ## What qualifies
 
-1. A customer pays a registered merchant. A zero transfer is a receipt and contributes zero. Routed payments can service an existing obligation even without processor confirmation.
+1. A customer pays a registered merchant. A zero transfer is a receipt and contributes zero. Routed payments can service an existing obligation even without issuer confirmation.
 2. The issuer verifies a final, private order and submits the receipt number, payer, merchant, unique opaque reference, expiry and a separately encrypted expected amount. The ledger reads the amount actually transferred from the core. Mismatched or oversized receipts receive zero credit without exposing a comparison bit. The reference and receipt number are consumed. Use a dispute hold for a mistaken confirmation. There is no administrative overwrite.
-3. A processed return reduces the sale's remaining eligible amount, capped at zero. This adjusts credit eligibility only. The processor handles money returned to the customer. Repayments already credited remain intact.
+3. A processed return reduces the sale's remaining eligible amount, capped at zero. This adjusts credit eligibility only. Returning funds to the customer is a separate step outside this ledger. Repayments already credited remain intact.
 4. The merchant prepares an assessment for the specific lender. Entries use the original UTC sale day. At most eight current receipts per merchant fit this pilot. Slots become reusable after 30 UTC days. An unverified payment cannot fill a slot. The slot cap, $1 million per-receipt cap, two active days, 40% maximum returns and 80% maximum single-wallet share are demonstration parameters. The lender's own payments are excluded. A default permanently stops further pilot borrowing at that merchant address.
 5. The request uses the prepared encrypted basis and current positive payer count. New confirmations, returns, holds, provider changes and midnight invalidate prior assessments. A second transaction keeps encrypted computation under the FHE depth budget. The KMS signs the public decision. No individual rule outcomes are published.
 6. Once closed, anyone can initiate a claim payable only to the predetermined lender. The receipt stores the initial delivered amount privately. Residual amounts are aggregated per recipient. A claim flag alone does not prove full delivery.
 
-The inherited revenue views, proofs and auditor snapshots describe gross receipts. They are **not** processor-certified summaries. This pilot has no verified-total publication endpoint. The production v2 simulator cannot certify pilot sales.
+The inherited revenue views, proofs and auditor snapshots describe gross receipts. They are **not** issuer-confirmed summaries. This pilot has no verified-total publication endpoint. The production v2 simulator cannot certify pilot sales.
 
 ## Reproduce without keys
 
@@ -34,16 +36,6 @@ The dedicated deploy script requires BSC_TESTNET_PRIVATE_KEY in a local secret m
 The /verified console reads NEXT_PUBLIC_VERIFIED_CORE and NEXT_PUBLIC_VERIFIED_LEDGER or the bundled public pilot record when present. Verify both addresses, the provider, administrator, asset and chain before any transaction. Only the open product uses NEXT_PUBLIC_ACCRUE_ADDRESS. Never replace the open address with the pilot. To roll back the frontend, disable the pilot entry, retain a settlement-only client for existing positions, and keep v2 operational. Admin configure(provider,true) freezes confirmations, adjustments and new assessments. Existing repayment and settlement remain available. The admin can also hold a specific merchant.
 
 For the current deployment use the --affordability flag with verified-run.mjs and second-day.mjs. The original deployment and receipt files remain separate. The optional verified-run.mjs exercise uses synthetic data and separate test wallets. It requires ACCRUE_WALLETS_FILE and ACCRUE_EXPECTED_ADDRESS, checks available mock balances and a fresh deployment, and refuses to overwrite evidence. Its one-day test is expected to decline. For an approval, add a second day's genuine testnet receipt to the same merchant, have the test issuer confirm it, then prepare again and request within the offer limit. Never edit timestamps in evidence. A pending transaction requires receipt reconciliation before retry.
-
-## Paystack test adapter
-
-The issuer runs this locally. The web app never receives the issuer key, processor secret or order data. The starting point is a merchant-controlled order database that has already matched the business, private processor reference and payer to a test checkout. The issuer is accountable for that association. A processor charge and the testnet checkout are two representations of the test sale. Do not charge a real customer.
-
-Use a USD-enabled Paystack test account. Provide PAYSTACK_SECRET_KEY and a stable, random ACCRUE_REFERENCE_SECRET of at least 32 characters through local secret storage. Keep that reference secret stable across key rotation. Put the private order file outside Git. Required fields are kind (sale), chainId (97), core, ledger, merchant, payer, payment (one-based receipt number), currency (USD), transactionId (integer), reference and cents (integer). For a refund use kind refund, the original transactionId, refundId and the refund amount in cents.
-
-Run node scripts/provider.mjs PATH for a read-only reconciliation. The adapter re-fetches the processor record from the [transaction verification](https://paystack.com/docs/api/transaction/) or [refund](https://paystack.com/docs/api/refund/) API. Only successful test charges or processed test refunds with matching identifiers, domain, currency and amount pass. No webhook payload is trusted. For submission set ACCRUE_VERIFIED_CORE, ACCRUE_VERIFIED_LEDGER and ACCRUE_ISSUER_KEY, then add --submit. The configured signer must match the registry. Reconcile the receipt and private amount after submission.
-
-A refund received before the sale needs reprocessing after confirmation. Hold the merchant while data is unresolved. This is a manual test adapter, with no automatic dispute feed, durable ingestion queue, settlement guarantee or real processor partnership. Never use production credentials. No external processor test is claimed without a recorded sandbox run.
 
 ## Operations
 
