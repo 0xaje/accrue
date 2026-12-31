@@ -6,16 +6,16 @@ test('six synthetic cases separate approval from cash flow',()=>{
   assert.deepEqual(cases.map(s=>s.approved),[true,false,false,false,true,true]);
   assert.equal(cases[2].gross,1000);
   assert.equal(cases[2].net,350);
-  assert.equal(cases[4].remaining,252);
+  assert.equal(cases[4].remaining,90);
   assert.equal(cases[5].days,90);
-  assert.equal(cases[5].keep,1296);
+  assert.equal(cases[5].keep,777.6);
   assert.equal(cases[5].remaining,0);
 });
 test('no demo revenue, over-returns or non-finite values affect eligibility',()=>{
   const s=examples[0];
   assert.equal(evaluate({...s,open:5000,ask:501}).approved,false);
   for(const patch of [{refund:301},{first:NaN},{share:0},{term:0},{ask:1.123}])assert.equal(evaluate({...s,...patch}),null);
-  assert.equal(evaluate({...s,daily:0}).remaining,432);
+  assert.equal(evaluate({...s,daily:0}).remaining,270);
   assert.equal(evaluate({...s,days:1}).approved,false);
 });
 test('pin the known offer and never substitute a historical success for a fresh attempt',()=>{
@@ -26,4 +26,14 @@ test('pin the known offer and never substitute a historical success for a fresh 
   assert.equal(trackedLoan([old],'ada',null),undefined);
   assert.equal(trackedLoan([old],'ada','3'),old);
   for(const status of ['Pending','Rejected','Defaulted'])assert.equal(trackedLoan([{...old,id:4n,status},old],'ada','3'),undefined);
+});
+
+test('affordability floors to cents and uses historical net, not the future forecast',()=>{
+  const sample=examples[0];
+  assert.equal(evaluate({...sample,ask:277.77}).approved,true);
+  assert.equal(evaluate({...sample,ask:277.78,daily:10000}).approved,false);
+  assert.equal(evaluate({...sample,ask:400}).limit,277.77);
+  assert.equal(evaluate({...sample,refund:150}).limit,194.44);
+  assert.equal(evaluate({...sample,term:30}).limit,92.59);
+  assert.equal(evaluate({...sample,term:365,share:50}).limit,500);
 });

@@ -51,6 +51,30 @@ for (const [i,{action,hash,block}] of transactions.entries()) {
 }
 assert.deepEqual(operators.slice(0,3),operators.slice(3));
 assert.equal(new Set(operators).size,3);
+const second=record('verified-second-day');
+same(second.core,d.core);
+same(second.ledger,d.ledger);
+assert.equal(second.completed,true);
+assert.equal(second.synthetic,true);
+assert.equal(second.steps.length,13);
+assert.equal(new Set(second.steps.map(t=>t.hash)).size,13);
+for(const {hash,name,block} of second.steps){
+  const receipt=await rpc.getTransactionReceipt({hash});
+  assert.equal(receipt.status,'success');
+  assert.equal(receipt.blockNumber,BigInt(block));
+  same(receipt.to,/grant|revoke/.test(name)?d.token:/^confirm|^prepare/.test(name)?d.ledger:d.core);
+}
+const loan=await rpc.readContract({address:d.core,abi:parseAbi(['function loanInfo(uint256) view returns(address,uint256,uint8,uint64,bool,uint16,uint16)']),functionName:'loanInfo',args:[BigInt(second.loan)]});
+assert.equal(loan[2],4);
+assert.equal(loan[4],true);
+const capped=record('affordability-bsc-testnet');
+const creation=await rpc.getTransactionReceipt({hash:capped.hash});
+same(creation.contractAddress,capped.core);
+same(creation.from,d.admin);
+assert.equal(creation.status,'success');
+for (const [address,field,expected] of [[capped.core,'ledger',capped.ledger],[capped.ledger,'core',capped.core],[capped.core,'token',d.token],[capped.ledger,'provider',d.provider]]){
+  same(await rpc.readContract({address,abi:parseAbi(['function '+field+'() view returns (address)']),functionName:field}),expected);
+}
 const site='https://accrue-credit.vercel.app';
 for (const path of ['/verified','/sandbox','/judge']) {
   const response=await fetch(site+path,{redirect:'error',signal:AbortSignal.timeout(30000)});
@@ -58,7 +82,7 @@ for (const path of ['/verified','/sandbox','/judge']) {
   const body=(await response.text()).toLowerCase();
   assert.ok(body.includes('<html'),path);
   if (path==='/verified') {
-    for (const id of [d.core,d.ledger,...transactions.map(t=>t.hash)]) assert.ok(body.includes(id.toLowerCase()),id);
+    for (const id of [d.core,d.ledger,capped.core,capped.ledger,...second.steps.map(t=>t.hash),...transactions.map(t=>t.hash)]) assert.ok(body.includes(id.toLowerCase()),id);
   }
 }
-console.log('Verified chain 97 deployment, contract bindings, 17 historical receipts and three public pages.');
+console.log('Verified chain 97 deployment, contract bindings, 30 historical receipts and three public pages.');

@@ -4,6 +4,10 @@ The open v2 ledger stays at its original address. VerifiedAccrue is a separate d
 
 [Live pilot](https://accrue-credit.vercel.app/verified) | [Deployment](../deployments/verified-bsc-testnet.json) | [Synthetic test receipts](../deployments/verified-run.json)
 
+## Repayment affordability
+
+The updated verified contract computes floor(net receipts * term days * repayment basis points / (30 * (10000 + fee basis points))) in six-decimal units. The lower of this value, the revenue ratio limit and the offer cap applies. This adds no public result or new decryption permission. The forecast assumes unchanged sales and full routing. Per-payment truncation and changes in revenue can leave a shortfall. The original two-day test used the [prior contract source](https://github.com/0xaje/accrue/tree/3ede4f16e106ea278d539ce16c51cc4ed2b5d7d1/contracts/contracts). Never combine histories across deployments.
+
 ## What qualifies
 
 1. A customer pays a registered merchant. A zero transfer is a receipt and contributes zero. Routed payments can service an existing obligation even without processor confirmation.
@@ -21,11 +25,11 @@ Use Node 24 and the locked dependencies. From contracts run npm ci, npm test, np
 
 ## Deployment and rollback
 
-The dedicated deploy script requires BSC_TESTNET_PRIVATE_KEY in a local secret manager, scoped to the original test deployer, and ACCRUE_PROVIDER_ADDRESS for a distinct test issuer. Run node scripts/deploy-verified.mjs in contracts on chain 97 only. Keep the pending journal local until the receipt is reconciled. A subsequent invocation resumes the journal and refuses to overwrite a completed record. Retain the constructor arguments, compiler input and deployment receipt.
+The dedicated deploy script requires BSC_TESTNET_PRIVATE_KEY in a local secret manager, scoped to the original test deployer, and ACCRUE_PROVIDER_ADDRESS for a distinct test issuer. Run node scripts/deploy-verified.mjs --affordability in contracts on chain 97 only. Keep the pending journal local until the receipt is reconciled. A subsequent invocation resumes the journal and refuses to overwrite a completed record. Retain the constructor arguments, compiler input and deployment receipt.
 
 The /verified console reads NEXT_PUBLIC_VERIFIED_CORE and NEXT_PUBLIC_VERIFIED_LEDGER or the bundled public pilot record when present. Verify both addresses, the provider, administrator, asset and chain before any transaction. Only the open product uses NEXT_PUBLIC_ACCRUE_ADDRESS. Never replace the open address with the pilot. To roll back the frontend, disable the pilot entry, retain a settlement-only client for existing positions, and keep v2 operational. Admin configure(provider,true) freezes confirmations, adjustments and new assessments. Existing repayment and settlement remain available. The admin can also hold a specific merchant.
 
-The optional verified-run.mjs exercise uses synthetic data and separate test wallets. It requires ACCRUE_WALLETS_FILE and ACCRUE_EXPECTED_ADDRESS, checks available mock balances and a fresh deployment, and refuses to overwrite evidence. Its one-day test is expected to decline. For an approval, add a second day's genuine testnet receipt to the same merchant, have the test issuer confirm it, then prepare again and request within the offer limit. Never edit timestamps in evidence. A pending transaction requires receipt reconciliation before retry.
+For the current deployment use the --affordability flag with verified-run.mjs and second-day.mjs. The original deployment and receipt files remain separate. The optional verified-run.mjs exercise uses synthetic data and separate test wallets. It requires ACCRUE_WALLETS_FILE and ACCRUE_EXPECTED_ADDRESS, checks available mock balances and a fresh deployment, and refuses to overwrite evidence. Its one-day test is expected to decline. For an approval, add a second day's genuine testnet receipt to the same merchant, have the test issuer confirm it, then prepare again and request within the offer limit. Never edit timestamps in evidence. A pending transaction requires receipt reconciliation before retry.
 
 ## Paystack test adapter
 

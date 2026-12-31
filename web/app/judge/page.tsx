@@ -60,7 +60,7 @@ export default function JudgePage() {
     </div>
     <div className="mt-6 flex flex-wrap justify-between gap-4 border-t border-line pt-5 text-sm">
       <p>Live read · v2 loan #2 · {live.data ? LOAN_STATUS[live.data[2]] + (live.data[4] ? ' · claimed' : '') : live.isError ? 'RPC unavailable' : 'Checking chain…'}</p>
-      <div className="flex flex-wrap gap-4 underline"><Link href="/evidence">Evidence</Link><Link href="/sandbox">Try scenarios</Link><Link href="/planner">Test repayment fit</Link><Link href="/demo">Wallet walkthrough</Link></div>
+      <div className="flex flex-wrap gap-4 underline"><Link href="/evidence">Evidence</Link><Link href="/verified">Two-day financing evidence</Link><Link href="/sandbox">Try scenarios</Link><Link href="/planner">Test repayment fit</Link><Link href="/demo">Wallet walkthrough</Link></div>
     </div>
   </div>;
 }

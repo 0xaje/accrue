@@ -20,7 +20,7 @@ export default function Sandbox(){
   return <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
     <div className="flex items-center justify-between gap-3"><Eyebrow>Financing sandbox</Eyebrow><Badge tone="gold">Local simulation</Badge></div>
     <H1 className="mt-4">Which sales count?</H1>
-    <p className="mt-3 max-w-2xl text-ink-2">Explore the proposed processor policy with two buyers and a 30-day sales history. These are synthetic examples. Switching views illustrates privacy. Nothing is signed or sent to a contract.</p>
+    <p className="mt-3 max-w-2xl text-ink-2">Model repayment capacity from verified net sales with two buyers and a 30-day sales history. These are synthetic examples. Switching views illustrates privacy. Nothing is signed or sent to a contract.</p>
     <div className="my-6 flex flex-wrap gap-2">{examples.map(e=><button key={e.label} aria-pressed={e.label===sample.label} className={cx('rounded-full border border-line px-4 py-2 text-sm',sample.label===e.label?'bg-gold text-black':'bg-card')} onClick={()=>setSample(e)}>{e.label}</button>)}</div>
     <div className="mb-4 flex gap-2">{['Merchant','Lender','Public'].map(v=><button key={v} aria-pressed={v===view} className={cx('rounded-xl px-4 py-2',v===view?'bg-sealed text-white':'bg-paper-2')} onClick={()=>setView(v)}>{v}</button>)}</div>
     <div className="grid gap-5 lg:grid-cols-2">
@@ -34,7 +34,7 @@ export default function Sandbox(){
               <div className="bg-gold" style={{width:p.gross?100*p.net/p.gross+'%':'0%'}}/>
             </div>
             <div className="flex justify-between gap-2"><span>Verified after refunds</span><b className="text-gold">{money(p.net)}</b></div>
-            <p className="mt-3 text-sm text-stone-300">Excluded {money(p.gross-p.net)} in unverified sales and returns.</p>
+            <p className="mt-3 text-sm text-stone-300">Principal limit {money(p.limit)} at the historical sales pace. Excluded {money(p.gross-p.net)} in unverified sales and returns.</p>
           </>}
           {!privateView && <p className="mt-4">Sales, refunds, rule results and changing debt stay sealed.</p>}
           {p?.approved && view!=='Public' && <p className="mt-4">Funded {money(sample.ask)} · Due {money(p.due)}</p>}

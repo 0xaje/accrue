@@ -48,6 +48,10 @@ try {
     await page.getByText(/Single-day request declined/).first().waitFor();
     assert.equal(await page.getByRole('link',{name:'Receipt',exact:true}).count(),17);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.getByText(/Second day \/ /).click();
+    await page.getByRole('link',{name:'collect',exact:true}).waitFor();
+    await page.getByText(/largest whole-cent advance/).waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     assert.deepEqual(errors,[]);
     console.log('Verified replay, role switching, planner, sandbox and pilot at',width);
     await page.close();

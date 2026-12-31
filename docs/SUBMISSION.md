@@ -4,20 +4,30 @@
 
 Accrue helps a merchant prove sales qualify for working capital and repay an advance from future checkout payments, while keeping individual amounts encrypted.
 
-## Three-minute recording plan
+## Three-minute demo script
 
-Record only after verifying the v2 release. Keep the chain and version visible. Use consenting demo wallets and disclose mock funds. If using the historical replay, retain the v1 label and state the early payoff and older lender permission.
+Each row lasts ten seconds. The video uses synthetic narration, actual screens and voluntarily disclosed test data.
 
-| Time | Screen and narration |
-|---|---|
-| 0–15s | Show Ada’s bakery and the checkout. “Ada needs $400 to buy flour. Her sales can support the request. Why should a lender need access to every receipt?” |
-| 15–38s | Two encrypted checkouts, then merchant unseal. “The payment amount is encrypted in the browser. These two disclosed examples total $500. A mined receipt still needs verification.” |
-| 38–60s | Public threshold proof and a stranger’s actual refusal. “The contract can answer whether sales cleared $400. Anyone can check the signed answer. Addresses and timing remain public.” |
-| 60–88s | Cut between the two decisions with the cooldown disclosed. “A $900 request moves zero. The $400 request qualifies. The lender knows the principal and an 8% flat fee.” |
-| 88–112s | Show the planner. “At the historical pace, this takes about 130 days against a 90-day term. The planner makes that gap visible before Ada accepts.” |
-| 112–145s | V2 test only. Show the $1,000 and $1,160 sales, debt denial for the lender, and $432 settlement. “With stronger subsequent sales, 20% services the advance and Ada retains $1,728. This accelerated test is a scenario, not an adoption claim.” |
-| 145–165s | Show the auditor snapshot and invoice pilot test. “Access is scoped. A separate processor-authorized pilot keeps demo transactions out. Off-platform sales and real-world underwriting still require a partner.” |
-| 165–180s | Close on the public evidence and links. “Try the replay, inspect the receipts and review the contract. Built for the BNB Privacy Hackathon with Zama.” |
+| Seconds | Screen | Narration |
+|---|---|---|
+| 0-10 | Flour for the holiday rush | Ada needs four hundred dollars for flour. Sharing every sale with a lender could expose her busiest days and her margins. |
+| 10-20 | Two private payments | Ada receives three hundred dollars, then two hundred. She can check the amount of each transfer before fulfilling an order. |
+| 20-30 | What can a stranger see? | Wallet addresses and timing remain public. Amounts stay encrypted. Participants chose to disclose the test figures in this replay. |
+| 30-40 | A yes or no answer | Zama computes on encrypted sales. The contract verifies a signed answer to a simple question. Did sales reach four hundred dollars? |
+| 40-50 | Access by consent | An accountant can review a dated snapshot. That permission covers one snapshot. It gives no automatic access to future sales. |
+| 50-60 | A request fails | Ada tries nine hundred dollars. The offer limits borrowing to one times qualifying sales. No funds move on rejection. |
+| 60-70 | A smaller request passes | After the cooldown, four hundred dollars qualifies. The eight percent fee brings the total due to four hundred and thirty two. |
+| 70-80 | Repay at checkout | A thousand dollar sale sends two hundred dollars to repayment escrow. Ada retains eight hundred dollars for her business. |
+| 80-90 | Protect the sales history | The lender can see funded principal. Access to changing debt is denied because balance changes could reveal individual sales. |
+| 90-100 | The lender collects | A second sale clears the remaining debt. The lender collects four hundred and thirty two dollars. All four wallet changes reconcile. |
+| 100-110 | Could Ada afford it? | Those later sales were unusually strong. At five hundred dollars a month, repayment takes about a hundred and thirty days. |
+| 110-120 | A smaller, safer limit | The updated pilot checks affordability under encryption. Projected collections of three hundred dollars must cover both the advance and the fee. |
+| 120-130 | Which sales count? | A processor must confirm a matching payment. The contract counts verified sales after refunds and excludes payments from the financing lender. |
+| 130-140 | Refunds can change a decision | Here a return reduces borrowing power. The issuer knows the order. The lender still cannot read the merchant's underlying sales. |
+| 140-150 | One day is too short | In the original pilot, a synthetic issuer confirmed two purchases. After a refund, three hundred fifty dollars remained. One trading day failed. |
+| 150-160 | A second trading day | On day two, fifty dollars qualified. A later payment routed fifty four dollars to the lender. This run preceded the new affordability check. |
+| 160-170 | Sales can fall | The slow month shows what happens when sales fall. Only payments through Accrue service the advance. A forecast cannot guarantee repayment. |
+| 170-180 | Check the evidence | Try the wallet-free replay, inspect the receipts and change the assumptions. Accrue runs on B N B Smart Chain testnet with Zama. |
 
 ## Draft X thread
 
@@ -25,7 +35,8 @@ Record only after verifying the v2 release. Keep the chain and version visible. 
 2. Encrypted checkout payments update a private 30-day total. A merchant can publish a signed threshold answer or request financing. Public observers can see addresses, timing and decisions.
 3. On BSC testnet, Accrue v2 declined a $900 request against $500 in sales. It approved $400 after the cooldown. Two later sales paid the entire $432 due at 20% per checkout.
 4. Reviewing the first version taught us that a changing debt balance can reveal sales. Our v2 code keeps that balance merchant-only and makes auditor grants single snapshots. The lender was denied access to changing debt both before and after the first repayment.
-5. We built a repayment planner because eligibility alone does not tell a merchant whether sales can cover a loan on time. This is a mock-token demonstration. Try the replay and inspect the evidence. #ZamaDeveloperProgram
+5. Two days on BSC testnet with a synthetic issuer. Day one failed the trading history check. Day two approved $50 and the lender collected $54. See the receipts at https://accrue-credit.vercel.app/verified
+6. Our new underwriting code also checks whether the repayment share can cover principal and fees at the historical sales pace. Try a slowdown with mock amounts at https://accrue-credit.vercel.app/sandbox. Code at https://github.com/0xaje/accrue
 
 Add the verified release, code and video URLs before publication.
 

@@ -1,14 +1,14 @@
 // Synthetic scenarios use integer cents. On-chain amounts have six decimals.
 // Offer assumptions match the local VerifiedAccrue tests, including the two-day floor.
 export type Sample = { label:string; first:number; second:number; open:number; refund:number; ask:number; daily:number; days:number; share:number; fee:number; term:number };
-const base = {first:300,second:200,open:500,refund:0,ask:400,daily:30,days:2,share:20,fee:8,term:90};
+const base = {first:300,second:200,open:500,refund:0,ask:250,daily:30,days:2,share:20,fee:8,term:90};
 export const examples: Sample[] = [
   {...base,label:'Healthy sales'},
   {...base,label:'Unverified sales',first:100,second:100,open:800},
   {...base,label:'Refund',refund:150},
   {...base,label:'One large buyer',first:460,second:40},
   {...base,label:'Slow month',daily:10},
-  {...base,label:'Full payoff',refund:150,ask:300,daily:18},
+  {...base,label:'Full payoff',refund:150,ask:180,daily:10.8},
 ];
 export function evaluate(s: Sample) {
   const values=[s.first,s.second,s.open,s.refund,s.ask,s.daily];
@@ -18,14 +18,17 @@ export function evaluate(s: Sample) {
     || !Number.isInteger(s.fee)||s.fee<0||s.fee>50||!Number.isInteger(s.share)||s.share<1||s.share>50) return null;
   const [a,b,open,refund,ask,daily]=values.map(v=>Math.round(v*100));
   const net=a+b-refund;
-  const limit=Math.min(net,100000);
+  // Use whole cents for inputs and floor the affordable principal to cents.
+  const affordable=Math.floor(net*s.term*s.share/(30*(100+s.fee)));
+  const limit=Math.min(net,100000,affordable);
   const checks:[string,boolean][]=[
     ['At least $250 in net sales',net>=25000],
     ['Two funded wallets',a>refund&&b>0],
     ['Two active days',s.days===2&&a>refund&&b>0],
     ['Returns at most 40%',refund*5<=(a+b)*2],
     ['Largest buyer at most 80%',Math.max(a-refund,b)*5<=net*4],
-    ['Within the 1× limit and $1,000 cap',ask<=limit],
+    ['Within the 1× limit and $1,000 cap',ask<=Math.min(net,100000)],
+    ['Projected repayments cover principal and fee',ask<=affordable],
   ];
   const approved=checks.every(([,ok])=>ok);
   // cents × percent gives hundredths of a cent.

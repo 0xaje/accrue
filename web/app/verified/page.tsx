@@ -15,8 +15,9 @@ import bundle from '@/lib/verified.json';
 import {useTx} from '@/lib/use-tx';
 
 const {verified,run}=bundle as {verified:{core:string;ledger:string;hash:string}|null;run:{steps:{action:string;hash?:string;testUSD?:number}[]}|null};
-const core=process.env.NEXT_PUBLIC_VERIFIED_CORE??verified?.core;
-const ledger=process.env.NEXT_PUBLIC_VERIFIED_LEDGER??verified?.ledger;
+const {current:release,second}=bundle;
+const core=process.env.NEXT_PUBLIC_VERIFIED_CORE??release?.core??verified?.core;
+const ledger=process.env.NEXT_PUBLIC_VERIFIED_LEDGER??release?.ledger??verified?.ledger;
 const extension=parseAbi(['function ledger() view returns(address)','function claimReceipt(uint256) view returns(bytes32)','function defaultHold(address) view returns(bool)']);
 const registry=parseAbi([
   'function core() view returns(address)','function provider() view returns(address)','function paused() view returns(bool)',
@@ -36,9 +37,20 @@ export default function VerifiedPage(){
       ['02 · Reconcile','Up to eight confirmations per 30-day window. Returns reduce net sales on the original sale date.'],
       ['03 · Qualify','Two trading days, returns up to 40% and no payer above 80%. Payments from the financing lender are excluded.']
     ].map(([a,b])=><Card key={a}><Eyebrow>{a}</Eyebrow><p className="mt-3">{b}</p></Card>)}</div>
-    {verified && core===verified.core && ledger===verified.ledger && <Card>
+    {release && core===release.core && ledger===release.ledger && <Card>
+      <Eyebrow>Current pilot / encrypted repayment limit</Eyebrow>
+      <p className="my-2">At the last 30 days' net sales pace, the repayment share must cover principal and fees by maturity. For $500 of net sales, a 20% share over 90 days covers $300. With an 8% fee, the largest whole-cent advance is $277.77. Future sales can fall.</p>
+      <a className="underline" href={addrUrl(release.core)}>Current loan contract</a> / <a className="underline" href={addrUrl(release.ledger)}>Current ledger</a>
+    </Card>}
+    {verified && <Card>
       <Eyebrow>Public evidence · chain 97</Eyebrow>
-      <p className="mt-2"><a className="underline" href={addrUrl(core)}>Loan contract</a> · <a className="underline" href={addrUrl(ledger)}>Processor ledger</a></p>
+      <p className="mt-2"><a className="underline" href={addrUrl(verified.core)}>Recorded loan contract</a> · <a className="underline" href={addrUrl(verified.ledger)}>Recorded ledger</a></p>
+      {second && <details className="mt-4">
+        <summary className="cursor-pointer font-semibold">Second day / $50 advanced and $54 collected</summary>
+        <p className="my-3">A $50 confirmed sale brought net receipts to $400. A later $270 payment routed $54 into escrow and cleared the debt. The lender collected once. Test wallet changes were +$316 merchant, +$54 lender and -$320 payer.</p>
+        <p>Both runs used a synthetic issuer and the original pilot before the affordability upgrade. Amounts are voluntarily disclosed.</p>
+        <ol>{second.steps.map(step=><li key={step.hash} className="py-1"><a className="underline" href={'https://testnet.bscscan.com/tx/'+step.hash}>{step.name}</a></li>)}</ol>
+      </details>}
       {run&&<details className="mt-4"><summary className="cursor-pointer font-semibold">One-day test · why the $50 request failed</summary>
         <p className="my-3">A synthetic issuer confirmed $300 and $200. A $150 adjustment left $350. Revenue cleared the $250 floor, but all sales occurred on one UTC day. The contract requires two. Test figures are voluntarily disclosed.</p>
         <ol className="divide-y divide-line">{run.steps.map((step,i)=><li key={i} className="flex justify-between gap-3 py-2 text-sm"><span>{i+1}. {step.action}</span>{step.hash?<a className="underline" href={'https://testnet.bscscan.com/tx/'+step.hash}>Receipt</a>:<b>{step.testUSD} USD</b>}</li>)}</ol>
@@ -132,12 +144,11 @@ function Console({account,vault,registryAddress}:{account:Address;vault:Address;
       {terms&&standard&&<><p className="mb-3">Selected #{offer} · {short(terms[0])} · {terms[4]/100}% fee · {terms[3]/100}% of sales · {terms[6]} days</p>
         {terms[0].toLowerCase()===account.toLowerCase()?action('Fund selected offer',async({send,setPhase})=>{
           setPhase('encrypting'); const e=await encryptAmount(tx.sdk,account,toUnits(amount),vault);
-          setLoan(String(current));
           return send({...c,functionName:'fundOffer',args:[oid,e.handle,e.proof]});
         },!operator||!valid):action('Prepare and request $'+amount,async({send,setPhase})=>{
           await send({...reg,functionName:'prepare',args:[terms[0]]});
           setPhase('encrypting');const e=await encryptAmount(tx.sdk,account,toUnits(amount),vault);
-          setLoan(String(current));
+          setLoan('');
           return send({...c,functionName:'requestAdvance',args:[oid,e.handle,e.proof]});
         },suspended||!terms[1]||!valid||!me[0]||me[5]!==0n)}
       </>}

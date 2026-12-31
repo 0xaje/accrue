@@ -110,10 +110,27 @@ void describe('processor-confirmed pilot', () => {
     await assert.rejects(dec(net, ledger.address, lender));
     assert.equal(await draw(100), false);
   });
+  void it('caps principal at projected repayments including fees, to one token unit', async () => {
+    await pair();
+    const before = await balance(merchant);
+    assert.equal(await draw(400), false);
+    assert.equal(await draw(277.777778), false);
+    assert.equal(await balance(merchant), before);
+    assert.equal(await draw(277.777777), true);
+    assert.equal((await balance(merchant)) - before, USD(277.777777));
+  });
+  void it('uses net receipts after adjustments for affordability', async () => {
+    await pair();
+    await adjust(1, 4, 150);
+    assert.equal(await draw(200), false);
+    assert.equal(await draw(194.44), true);
+  });
   void it('settles after a partial return, fixes the recipient and recovers a short delivery once', async () => {
     await pair();
     await adjust(1, 4, 150);
     assert.equal(await draw(400), false);
+    await sale(customers[2], 250);
+    await confirm(3, customers[2], 250);
     assert.equal(await draw(300), true);
     await adjust(2, 5, 40);
     await sale(customers[2], 1000);
@@ -196,7 +213,7 @@ void describe('processor-confirmed pilot', () => {
   });
   void it('blocks new financing after proven default', async () => {
     await pair();
-    assert.equal(await draw(300), true);
+    assert.equal(await draw(250), true);
     await networkHelpers.time.increase(Number(91n * DAY));
     await pilot.write.requestSettlement([1n], acct(lender));
     const h = await pilot.read.loanHandles([1n]);

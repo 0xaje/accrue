@@ -441,7 +441,7 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
 
         euint64 requested = FHE.fromExternal(encAmount, inputProof);
         (euint64 basis, euint64 qualified) = _creditProfile(m, o);
-        euint64 limit = FHE.min(FHE.mulDiv(basis, uint64(o.advanceBps), BPS), o.maxAdvance);
+        euint64 limit = _advanceLimit(basis, o);
         ebool ok = FHE.and(
             FHE.and(FHE.ge(basis, o.minRevenue), FHE.le(requested, limit)),
             FHE.and(FHE.le(requested, o.liquidity), FHE.gt(requested, uint64(0)))
@@ -844,6 +844,10 @@ contract Accrue is ZamaMultiChainConfig, ReentrancyGuard {
     }
 
     // ───────────────────────────── Internals ─────────────────────────────
+
+    function _advanceLimit(euint64 basis, Offer storage o) internal virtual returns (euint64) {
+        return FHE.min(FHE.mulDiv(basis, uint64(o.advanceBps), BPS), o.maxAdvance);
+    }
 
     function _creditProfile(Merchant storage m, Offer storage) internal virtual returns (euint64, euint64) {
         return (m.rolling, m.fundedPayers);

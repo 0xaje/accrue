@@ -34,6 +34,17 @@ contract VerifiedAccrue is Accrue {
         return ledger.assess(msg.sender, o.lender);
     }
 
+    // Forecast at the trailing 30-day net pace. Floor once in token units.
+    // Only public terms choose this shortcut. The offer ratio never exceeds 2x,
+    // so a larger capacity cannot bind and need not enter encrypted arithmetic.
+    function _advanceLimit(euint64 basis, Offer storage o) internal override returns (euint64) {
+        euint64 limit = super._advanceLimit(basis, o);
+        uint64 numerator = uint64(o.termDays) * o.repayBps;
+        uint64 denominator = 30 * (BPS + o.feeBps);
+        if (numerator >= 2 * denominator) return limit;
+        return FHE.min(limit, FHE.mulDiv(basis, numerator, denominator));
+    }
+
     function _onDefault(address merchant) internal override {
         defaultHold[merchant] = true;
     }

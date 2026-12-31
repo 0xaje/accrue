@@ -30,4 +30,5 @@ next-env.d.ts
 
 # Local testnet deployment journal and private processor orders
 deployments/verified-pending.json
+deployments/affordability-pending.json
 private-orders/

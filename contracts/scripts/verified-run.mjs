@@ -11,8 +11,10 @@ import {createConfig} from '@zama-fhe/sdk/viem';
 
 async function run(){
   const json=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)));
-  const d=json('../../deployments/verified-bsc-testnet.json');
-  const file=new URL('../../deployments/verified-run.json',import.meta.url);
+  const capped=process.argv[2]==='--affordability';
+  const d=json(capped?'../../deployments/affordability-bsc-testnet.json':'../../deployments/verified-bsc-testnet.json');
+  const funding=capped?250:100;
+  const file=new URL(capped?'../../deployments/affordability-run.json':'../../deployments/verified-run.json',import.meta.url);
   const {core,ledger,token}=d;
   const records={chainId:97,core,ledger,synthetic:true,steps:[]};
   const save=()=>writeFileSync(file,JSON.stringify(records,null,2)+'\n');
@@ -64,8 +66,8 @@ async function run(){
   check((await read(ledger,'provider')).toLowerCase()===issuer.address.toLowerCase());
   check((await read(core,'token')).toLowerCase()===token.toLowerCase() && await read(core,'offerCount')===0n);
   check(!(await read(core,'merchantInfo',m.address))[0]);
-  for(const [wallet,amount] of [[a,300],[b,200],[l,100]]){
-    check(await decrypt(wallet,token,await read(token,'confidentialBalanceOf',wallet.address))>=usd(amount));
+  for(const [wallet,amount] of [[a,300],[b,200],[l,funding]]){
+    if(await decrypt(wallet,token,await read(token,'confidentialBalanceOf',wallet.address))<usd(amount)){console.error('Insufficient mock funds for',wallet===l?'lender':'customer');check(false)}
   }
   const now=(await publicClient.getBlock()).timestamp;
   check(now%86400n<84600n);
@@ -78,7 +80,7 @@ async function run(){
       await send(w,token,'setOperator',core,Number(now)+3600);
       authorized.push(w);
     }
-    await send(l,core,'fundOffer',1n,...await encrypt(l,core,100));
+    await send(l,core,'fundOffer',1n,...await encrypt(l,core,funding));
     for(const [w,amount,n] of [[a,300,1],[b,200,2]]){
       await send(w,core,'pay',m.address,...await encrypt(w,core,amount));
       await send(issuer,ledger,'confirm',ref(n),m.address,w.address,BigInt(n),now+3600n,...await encrypt(issuer,ledger,amount));

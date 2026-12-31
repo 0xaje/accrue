@@ -13,12 +13,14 @@ import {createConfig} from '@zama-fhe/sdk/viem';
 
 async function run(){
   const json=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)));
-  const d=json('../../deployments/verified-bsc-testnet.json');
-  const first=json('../../deployments/verified-run.json');
+  const capped=process.argv.includes('--affordability');
+  const release=capped?'affordability':'verified';
+  const d=json('../../deployments/'+release+'-bsc-testnet.json');
+  const first=json('../../deployments/'+release+'-run.json');
   const {core,ledger,token}=d;
   function check(ok){if(!ok)throw Error('Unexpected pilot state')}
   check(first.completed && first.synthetic && first.core===core && first.ledger===ledger && d.chainId===97);
-  check(core.toLowerCase()==='0xe848772c673651ad5014cf8b72fff170a9f84054');
+  check(core.toLowerCase()===(capped?'0xc9d45b190968e04264bcb7c3036a8998201818bd':'0xe848772c673651ad5014cf8b72fff170a9f84054'));
   const network='https://bsc-testnet-dataseed.bnbchain.org';
   const transport=http(network,{timeout:30000});
   const chain={...bscTestnet,fees:{...bscTestnet.fees,defaultPriorityFee:100000000n}};
@@ -31,14 +33,15 @@ async function run(){
   const start=(await publicClient.getBlock({blockHash:r.blockHash})).timestamp;
   const now=await clock();
   const dir=new URL('../../private-orders/',import.meta.url);
-  const file=new URL('second-day.json',dir);
-  const output=new URL('../../deployments/verified-second-day.json',import.meta.url);
+  const prefix=capped?'affordability-':'';
+  const file=new URL(prefix+'second-day.json',dir);
+  const output=new URL('../../deployments/'+release+'-second-day.json',import.meta.url);
   if(existsSync(output)){console.log('Second-day evidence already exists');return}
   if(!existsSync(file)&&!eligible(start,now)){console.log('Outside second-day window',String(start/86400n),String(now/86400n));return}
   if(process.argv[2]!=='--execute'){console.log('Read-only preflight complete');return}
   check(process.env.ACCRUE_EXPECTED_ADDRESS?.toLowerCase()===core.toLowerCase());
   mkdirSync(dir,{recursive:true});
-  const lock=new URL('second-day.lock',dir);
+  const lock=new URL(prefix+'second-day.lock',dir);
   writeFileSync(lock,String(process.pid),{flag:'wx'});
   try{
     await execute();
@@ -96,14 +99,14 @@ async function run(){
   const j=existsSync(file)?json(file):{core,steps:[],before:await balances()};
   check(j.core===core);
   const save=()=>{
-    const tmp=new URL('second-day.tmp',dir);
+    const tmp=new URL(prefix+'second-day.tmp',dir);
     writeFileSync(tmp,JSON.stringify(j),{flush:true});
     renameSync(tmp,file);
   };
   const before=await amounts(j.before);
   if(!j.steps.length){
     check(before[2]>=usd(320)&&!(await operator())&&(await info())[3]===2n&&(await info())[5]===0n);
-    check(await decrypt(l,core,await read(core,'offerLiquidity',1n))>=usd(50));
+    check(await decrypt(l,core,await read(core,'offerLiquidity',1n))>=usd(capped?250:50));
     check(!await read(ledger,'paused')&&!await read(ledger,'disputed',m.address));
     save();
   }
@@ -139,6 +142,27 @@ async function run(){
   await send('confirm',issuer,ledger,'confirm',async()=>[ref,m.address,a.address,3n,await clock()+900n,...await encrypt(issuer,ledger,50)]);
   const sale=await read(ledger,'sales',ref);
   check(BigInt(sale[2])>start/86400n && await decrypt(m,ledger,sale[4])===usd(50));
+  if(capped){
+    // $400 confirmed net and $250 liquidity. Only the $222.22 affordability cap binds.
+    if(!has('capacity request')){
+      check(eligible(start,await clock()));
+      check(await decrypt(l,core,await read(core,'offerLiquidity',1n))>=usd(250));
+      await send('capacity prepare '+String(await clock()/86400n),m,ledger,'prepare',async()=>[l.address]);
+    }
+    await send('capacity request',m,core,'requestAdvance',async()=>[1n,...await encrypt(m,core,250)]);
+    const denied=(await read(core,'loansOf',m.address))[1];
+    const h=await read(core,'loanHandles',denied);
+    await send('capacity decline',m,core,'revealDecision',async()=>{
+      const result=await retry(()=>m.sdk.decryption.decryptPublicValues([h[4]]));
+      check(result.clearValues[h[4]]===false);
+      return [denied,false,result.decryptionProof];
+    });
+    check((await read(core,'loanInfo',denied))[2]===3 && await decrypt(m,core,h[1])===0n);
+    if(!has('request') && await clock()<(await info())[6]+600n){
+      console.log('Capacity decline confirmed. Resume after cooldown.');
+      return;
+    }
+  }
   const day=has('request')?j.day:String(await clock()/86400n);
   if(!has('request')){
     check(eligible(start,await clock()) && (await info())[5]===0n);
@@ -147,8 +171,8 @@ async function run(){
   await send('prepare '+day,m,ledger,'prepare',async()=>[l.address]);
   await send('request',m,core,'requestAdvance',async()=>[1n,...await encrypt(m,core,50)]);
   const ids=await read(core,'loansOf',m.address);
-  check(ids.length===2&&ids[0]===1n);
-  const id=ids[1];
+  check(ids.length===(capped?3:2)&&ids[0]===1n);
+  const id=ids.at(-1);
   const handles=()=>read(core,'loanHandles',id);
   const loan=()=>read(core,'loanInfo',id);
   const proof=async index=>{

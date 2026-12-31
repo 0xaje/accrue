@@ -13,8 +13,9 @@ BNB Privacy Hackathon · Zama · testnet only · no real funds
 - **Open v2** · Existing payments, proofs and advances remain on their original contract. Ordinary demo receipts cannot qualify for the separate pilot.
 
 
-- **[V2 on BSC testnet](https://testnet.bscscan.com/address/0x5ec478c8651697d3655ce57f2a548d8a959c788a)** — run locally and open [/judge](http://localhost:3000/judge) for a wallet-free replay. [/planner](http://localhost:3000/planner) compares borrowing capacity and projected payoff. [/demo](http://localhost:3000/demo) is the interactive walkthrough for connected wallets.
-- **Published v1** — [website](https://accrue-credit.vercel.app) · [recorded transactions](https://accrue-credit.vercel.app/evidence) · [BscScan](https://testnet.bscscan.com/address/0x2594222d35d2a6366f82df6d0d421976e0b745f0#code). V1 permitted lenders to decrypt changing debt, which could reveal individual sales. The v2 client treats the old address as read-only.
+- **[Start the recorded walkthrough](https://accrue-credit.vercel.app/judge)** or open the [repayment planner](https://accrue-credit.vercel.app/planner). The [wallet demo](https://accrue-credit.vercel.app/demo) uses [open v2](https://testnet.bscscan.com/address/0x5ec478c8651697d3655ce57f2a548d8a959c788a).
+- **Historical v1** is [archived](web/lib/replay-v1.json). It permitted lenders to read changing debt. Open v2 and the processor pilots keep it merchant-only.
+- **Verified underwriting** now caps principal at the lower of the offer limit and the amount supported by projected repayments. With $500 of net receipts, 90 days, a 20% share and an 8% fee, projected collections are $300. The maximum advance is $277.777777 in six-decimal units or $277.77 in whole cents. Falling or diverted sales can still cause default.
 - **Release status** — [deployment checklist](docs/RELEASE.md) · [privacy matrix](docs/PRIVACY.md) · [submission drafts](docs/SUBMISSION.md). [Sourcify verification](https://sourcify.dev/server/v2/contract/97/0x5ec478c8651697d3655ce57f2a548d8a959c788a) matches creation and runtime bytecode.
 
 ## What the contract computes
@@ -28,6 +29,8 @@ BNB Privacy Hackathon · Zama · testnet only · no real funds
 
 | Version | What was demonstrated | Where to check |
 |---|---|---|
+| Current verified pilot | Encrypted affordability cap deployed. The first-day request was declined. The live two-day cap comparison is pending. | [Deployment](deployments/affordability-bsc-testnet.json) and [first-day test](deployments/affordability-run.json) |
+| Original processor pilot | Day one declined. Day two approved $50, routed $54 from $270, settled and collected. Synthetic issuer. Both days precede the affordability upgrade. | [Day one](deployments/verified-run.json) and [day two](deployments/verified-second-day.json) |
 | v1 · BSC testnet | $500 sales, $900 rejection, $400 advance, $200 automatically collected and $232 repaid early | [Archived run](web/lib/replay-v1.json) |
 | v2 · BSC testnet | $900 denied, $400 approved, $432 repaid from two sales and collected. Lender denied access to changing debt before and after the first repayment. | [33 transactions](deployments/bsc-testnet-e2e.json) · [Gas](docs/GAS.md) |
 | v2 · local mock | $400 principal, 8% fee, $2,160 of later sales, $432 paid entirely from sales and $1,728 retained | [Hardhat tests](contracts/test/Accrue.ts) |

@@ -118,5 +118,95 @@
       }
     ],
     "completed": true
+  },
+  "second": {
+    "chainId": 97,
+    "core": "0xe848772c673651ad5014cf8b72fff170a9f84054",
+    "ledger": "0xf8d6E34ea74E8d72Caa72064E13F3FAC34D080c1",
+    "synthetic": true,
+    "loan": "2",
+    "steps": [
+      {
+        "name": "sale grant",
+        "hash": "0x84a89919ccb9c4a84d83483ddc50bc62b2221957f4ebb50addd18987096d28ef",
+        "block": 151668715
+      },
+      {
+        "name": "sale",
+        "hash": "0xa05725d72769e7a0c99158fb1a084dce84d6c22990c1405d9bf5eb0eb8d8e5a9",
+        "block": 151668785
+      },
+      {
+        "name": "sale revoke",
+        "hash": "0x474eb47e90707748a484f628ef3d6fec9b1aa41b1db2521e753f829b4d54ddfd",
+        "block": 151668797
+      },
+      {
+        "name": "confirm",
+        "hash": "0xe5168e933241f9e3107e8a62c9c959f84f666a805ea8bc7a4b79974e0513dc2c",
+        "block": 151668849
+      },
+      {
+        "name": "prepare 20818",
+        "hash": "0xdcfa70b2885f5decdd83214fe880631e2799e2c261f43c3da67c527ab05a7c4f",
+        "block": 151668875
+      },
+      {
+        "name": "request",
+        "hash": "0x6599682a4962c3df68ff296affe7ad1384b80c5af1c3a01eb9fc719269b4ad20",
+        "block": 151668923
+      },
+      {
+        "name": "approve",
+        "hash": "0xe0cdbc85aff4fc7e55d0461506b6eeb18a714c98710415df5a8a1e49fce2f1c2",
+        "block": 151668967
+      },
+      {
+        "name": "repay grant",
+        "hash": "0x985fa9b76a1ae15c0455e4162164656bcf068519be8a1a9d13d45710de288b04",
+        "block": 151668992
+      },
+      {
+        "name": "repay",
+        "hash": "0xb098186b7af4ea92623f65538d3a84138351c6316516cf05b9e79eef46cc86da",
+        "block": 151669032
+      },
+      {
+        "name": "repay revoke",
+        "hash": "0x2c13384e2e96fa5889e8a0ef475976ba5f0bc6ac3575960ec011a1e4479555ce",
+        "block": 151669044
+      },
+      {
+        "name": "settle",
+        "hash": "0x7e6a5e2a78f31e39f95ffeb4a86807eca6da28bec9452862f793cef8afc377b5",
+        "block": 151669069
+      },
+      {
+        "name": "finalize",
+        "hash": "0xb045651cf17748b2bbab159b2a64c82aaf0b543096d4ea2c86d405ac6a05783d",
+        "block": 151669089
+      },
+      {
+        "name": "collect",
+        "hash": "0x224b241c78d4a047f4d831fa33d6ca2d2c27e2d8a5b9d08243ba8922907ebe65",
+        "block": 151669106
+      }
+    ],
+    "principalUSD": 50,
+    "collectedUSD": 54,
+    "merchantDelta": 316,
+    "lenderDelta": 54,
+    "payerDelta": -320,
+    "completed": true
+  },
+  "current": {
+    "chainId": 97,
+    "core": "0xc9d45b190968e04264bcb7c3036a8998201818bd",
+    "ledger": "0xECbc0176C025C2934295938255c1dfF994D5fd1b",
+    "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "provider": "0x2c8f69Fa5a46cB80e1AF61A6039A140fdA419718",
+    "admin": "0xa1F8752F6E3d8589eCdf1D726F5f661b4B3db842",
+    "hash": "0xb9787b4d683a9ec8158b6d05656fb8f9dfacfe551c99577a3a573a5ba62eb80e",
+    "block": "151669346"
   }
 }
