@@ -208,5 +208,75 @@
     "admin": "0xa1F8752F6E3d8589eCdf1D726F5f661b4B3db842",
     "hash": "0xb9787b4d683a9ec8158b6d05656fb8f9dfacfe551c99577a3a573a5ba62eb80e",
     "block": "151669346"
-  }
+  },
+  "receipts": [
+    {
+      "action": "registerMerchant",
+      "hash": "0xd98f7c4fad7724389fe08297607c3b0ce8b4d3f1d00a731f6aecabc4fdf2cca8"
+    },
+    {
+      "action": "createOffer",
+      "hash": "0xcf5cbd7848d54df77d34769a43a876422a6c2a7e7a3500aa94889131e6a2707e"
+    },
+    {
+      "action": "setOperator",
+      "hash": "0x107bb28f73c89671af13ccc6816c7826b9ba65e0edf38d0db3411cc7810505b6"
+    },
+    {
+      "action": "setOperator",
+      "hash": "0x8a7d745f6d9d14db3d39cd2055370e1b53c4aba06b08af73072f9eb80bbe0570"
+    },
+    {
+      "action": "setOperator",
+      "hash": "0xf760e47c8af142cb94c30175c7eb2b3af8c5694ec4e43131f1ac8e35541ad06c"
+    },
+    {
+      "action": "fundOffer",
+      "hash": "0x61a16a480e6a6071c3cdb32b637c9afb9887fa82f91cc088f7d7ca5ba0b3dc8d"
+    },
+    {
+      "action": "pay",
+      "hash": "0x2ff30c36b32ba4a74d830f7a7a7d7ad373dac1b01f6f2d076cdfebcdf6ffa234"
+    },
+    {
+      "action": "confirm",
+      "hash": "0x68028654110c9563c645b521c8ad303ea391ad7824f9e5daf2f1b7182293eef4"
+    },
+    {
+      "action": "pay",
+      "hash": "0x62f4b2d4ea0ef8bd9cf643d8b2a0f76c7774d0a90b6c294752d506bd1d6a645b"
+    },
+    {
+      "action": "confirm",
+      "hash": "0xa8603b1a19a8badc676446f4ad981835ec12c351170b4fda1e223120931f6596"
+    },
+    {
+      "action": "adjust",
+      "hash": "0xd72452449c07678e7a4fad977e62318dbe3e52955bc498e2a9ecd42b059e43f7"
+    },
+    {
+      "action": "prepare",
+      "hash": "0xff30e34e804cc4cdb3672dc0e3b0fd06a6561b1186a0974b0583cc09174a9c94"
+    },
+    {
+      "action": "requestAdvance",
+      "hash": "0xf94320d34792a2e3c3a65bcd2b2a9011768924ca6778f9af48da73b94f1cebf0"
+    },
+    {
+      "action": "revealDecision",
+      "hash": "0x4b55796a3d25b1af51afdce298b4b7b3fcf3f3435e01dbd32e4060db61da8d35"
+    },
+    {
+      "action": "setOperator",
+      "hash": "0x66115eeab9267ff05eabe149fc40a9e164f51cff2f3f4153faeebb12e1a2606f"
+    },
+    {
+      "action": "setOperator",
+      "hash": "0x993037e8417d617f2d5a3fd1f36918f690d4e302d3418e86a6036cf7772a0d57"
+    },
+    {
+      "action": "setOperator",
+      "hash": "0xba3da12c34245505da3cffece10d6cc97b19f85a8dcd086f7ea5edf7d04549c0"
+    }
+  ]
 }

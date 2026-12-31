@@ -4,6 +4,8 @@ The open v2 ledger stays at its original address. VerifiedAccrue is a separate d
 
 [Live pilot](https://accrue-credit.vercel.app/verified) | [Deployment](../deployments/verified-bsc-testnet.json) | [Synthetic test receipts](../deployments/verified-run.json)
 
+[Upgraded contract](../deployments/affordability-bsc-testnet.json) · [Day-one receipts](../deployments/affordability-run.json). The first $50 request was rejected with $350 of net receipts on a single UTC day. Only the earlier pilot has a published two-day result.
+
 ## Repayment affordability
 
 The updated verified contract computes floor(net receipts * term days * repayment basis points / (30 * (10000 + fee basis points))) in six-decimal units. The lower of this value, the revenue ratio limit and the offer cap applies. This adds no public result or new decryption permission. The forecast assumes unchanged sales and full routing. Per-payment truncation and changes in revenue can leave a shortfall. The original two-day test used the [prior contract source](https://github.com/0xaje/accrue/tree/3ede4f16e106ea278d539ce16c51cc4ed2b5d7d1/contracts/contracts). Never combine histories across deployments.
@@ -24,6 +26,8 @@ The inherited revenue views, proofs and auditor snapshots describe gross receipt
 Use Node 24 and the locked dependencies. From contracts run npm ci, npm test, npm run build:ts, npm run lint:ts, node --test scripts/provider.test.mjs and node scripts/deploy-verified.mjs --check. The Hardhat tests use simulated time and mock assets. In web run npm ci, npm run abi, npm test, npm run typecheck and npm run build. Use test/smoke.mjs with Playwright as described in RELEASE.md.
 
 ## Deployment and rollback
+
+The following is a historical deployment procedure. Both pilots already exist. Do not redeploy to check evidence.
 
 The dedicated deploy script requires BSC_TESTNET_PRIVATE_KEY in a local secret manager, scoped to the original test deployer, and ACCRUE_PROVIDER_ADDRESS for a distinct test issuer. Run node scripts/deploy-verified.mjs --affordability in contracts on chain 97 only. Keep the pending journal local until the receipt is reconciled. A subsequent invocation resumes the journal and refuses to overwrite a completed record. Retain the constructor arguments, compiler input and deployment receipt.
 

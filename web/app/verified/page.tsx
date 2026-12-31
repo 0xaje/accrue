@@ -31,7 +31,7 @@ export default function VerifiedPage(){
   return <div className="mx-auto max-w-5xl space-y-6 px-4 py-12 sm:px-6">
     <Eyebrow>Processor pilot · BSC testnet</Eyebrow>
     <H1>From checkout to eligible sales</H1>
-    <p className="max-w-3xl text-ink-2">A processor confirms each settled receipt. The contract compares the two encrypted amounts and counts matching sales after returns. The processor is trusted to check the business records. Only test tokens belong here.</p>
+    <p className="max-w-3xl text-ink-2">This pilot uses a simulated payment processor and test tokens. The processor checks the order. The contract compares its encrypted figure with the actual payment and deducts refunds. Matching amounts alone cannot rule out collusion.</p>
     <div className="grid gap-4 sm:grid-cols-3">{[
       ['01 · Receive','Payments repay existing debt. Unconfirmed receipts add nothing to borrowing power.'],
       ['02 · Reconcile','Up to eight confirmations per 30-day window. Returns reduce net sales on the original sale date.'],
@@ -41,9 +41,16 @@ export default function VerifiedPage(){
       <Eyebrow>Current pilot / encrypted repayment limit</Eyebrow>
       <p className="my-2">At the last 30 days' net sales pace, the repayment share must cover principal and fees by maturity. For $500 of net sales, a 20% share over 90 days covers $300. With an 8% fee, the largest whole-cent advance is $277.77. Future sales can fall.</p>
       <a className="underline" href={addrUrl(release.core)}>Current loan contract</a> / <a className="underline" href={addrUrl(release.ledger)}>Current ledger</a>
+      <details className="mt-4">
+        <summary className="cursor-pointer font-semibold">Upgraded pilot receipts · day one</summary>
+        <p className="my-3">Two payments of $300 and $200, less a $150 return, left $350 in confirmed sales. The $50 request failed the two-day requirement. This result alone does not demonstrate the repayment limit.</p>
+        <ol>{bundle.receipts.map(({action,hash},i)=><li key={hash} className="py-1">
+          <a className="underline" href={'https://testnet.bscscan.com/tx/'+hash}>Pilot transaction {i+1} · {action}</a>
+        </li>)}</ol>
+      </details>
     </Card>}
     {verified && <Card>
-      <Eyebrow>Public evidence · chain 97</Eyebrow>
+      <Eyebrow>Earlier pilot · before the repayment cap</Eyebrow>
       <p className="mt-2"><a className="underline" href={addrUrl(verified.core)}>Recorded loan contract</a> · <a className="underline" href={addrUrl(verified.ledger)}>Recorded ledger</a></p>
       {second && <details className="mt-4">
         <summary className="cursor-pointer font-semibold">Second day / $50 advanced and $54 collected</summary>

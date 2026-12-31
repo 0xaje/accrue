@@ -10,7 +10,9 @@ Use Node 24 and the locked dependencies. Follow the README checks. The mock suit
 
 For the browser check, install playwright-core 1.66.1 in the web package without saving it and use BROWSER_CHANNEL=chrome for installed Chrome, or install the matching Chromium using the workflow. Run node test/smoke.mjs in web after a production build. The script starts a loopback-only server on 3197, exercises the replay, checks both viewport widths and closes the server.
 
-## Fresh BSC testnet run
+## Historical open v2 deployment procedure
+
+Do not run this procedure to review the current release. Use the read-only checks below. A fresh deployment would create a separate loan history.
 
 1. Archive the current deployment and evidence files first. Reuse dedicated testnet wallets with mock assets. The runner accepts ACCRUE_WALLETS_FILE for a wallet file outside the checkout. The ignored wallets/testnet-wallets.json supplies roles deployer, merchant, lender, simulator, stranger and auditor. Use separate wallets. Gas is also needed by the second derived customer. Inspect the runner for the derivation and fund the public addresses only. Never post or commit the wallet file.
 2. In contracts, run npm run deploy:bsc with ACCRUE_DEPLOYER set to the dedicated deployment address. Alternatively, after the local checks, run node scripts/deploy.mjs with BSC_TESTNET_PRIVATE_KEY supplied by a local secret manager. The script refuses chains other than 97. It deploys the open demo contract. Save the compiler input and verify the source on testnet BscScan.
@@ -23,10 +25,10 @@ For the browser check, install playwright-core 1.66.1 in the web package without
 
 ## Pilot boundary
 
-InvoiceAccrue is an independent contract integration prototype with its own storage. Deploy it separately with the test token and a trusted provider address. The provider signs authorizeInvoice for a unique opaque reference, payer, merchant, encrypted input handle and future expiry. The authorized payer submits the same input and its proof to pay. The reference and handle are single-use, including if a successful transaction moves zero. A reverted transaction leaves the authorization in place. Use a new reference for corrections. The reference should never contain an invoice number that can be associated with a person.
+Open v2 accepts simulator payments. Neither those payments nor a merchant's self-reported amount can be imported as verified sales. The [processor pilots](PROCESSOR.md) use separate contracts, synthetic orders and an issuer that compares settled amounts under encryption. The earlier InvoiceAccrue prototype is a separate local experiment.
 
-A provider must independently verify the economic sale and finality before issuing the authorization. Amount matching against commercial records, disputed payments, corrections and fraud review remain provider responsibilities. There is no live provider integration, refund ledger or end-user pilot UI. Ordinary simulator payments on Accrue cannot populate this ledger. Do not present the open demo as a credit bureau.
+For release review, use `node scripts/check-pilot.mjs` from contracts. This checks the original and upgraded deployments, 47 historical receipts, operator status and published evidence. Use `--local` with the production build running on 127.0.0.1:3197 before publishing. The read-only trading-day check is `node scripts/second-day.mjs --affordability`. Follow [the recovery notes](PROGRESS.md) for a pending run. Never repeat the completed original cycle.
 
 ## Before any production use
 
-Independent audit, partner and compliance review, operating procedures, credit policy, reconciliation, refund handling, hosted relayer configuration, monitoring, explicit operator expiry in the wallet, scalable indexed reads and a shared service budget remain open. The simulator is for testnet only. Its concurrency lock and limits are per process. Remove it and the local development signer before any financial deployment.
+Independent audit, partner and compliance review, operating procedures, credit policy, reconciliation, refund handling, hosted relayer configuration, monitoring, explicit operator expiry in the wallet, scalable indexed reads and a shared service budget remain open. The simulator is for testnet only. Its limits are per process unless shared Redis coordination is configured. Remove it and the local development signer before any financial deployment.

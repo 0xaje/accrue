@@ -1,3 +1,9 @@
+# Release evidence and limits
+
+Keep the open loan replay, the two-day historical pilot and the upgraded pilot distinct. The verified page links each upgraded day-one receipt using only public action names and hashes generated from the recorded run. The public check compares both first-day runs and the original second day with chain 97. Only claim a successful collection after reconciling the encrypted receipt and wallet changes.
+
+The simulator rejects malformed payment counts before reading wallet configuration, checks the gas top-up receipt and reads the payment count again before submitting. This reduces stale requests during encryption. It cannot serialize independent onchain checkouts. The simulator produces test payments only.
+
 # Navigation and demo
 
 Keep the existing URLs. The public Demo link leads to the wallet-free replay at `/judge`. The last step uses the same local calculator as `/sandbox` and explains why the verified repayment rule differs from the recorded open v2 loan. The wallet walkthrough stays at `/demo`. Launch App leads to the business and lender choices on the homepage. Place technical checks in the footer and role-specific tools in their dashboards. Keep dashboard panels mounted to preserve unfinished forms.

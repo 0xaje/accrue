@@ -8,15 +8,23 @@ BNB Privacy Hackathon · Zama · testnet only · no real funds
 
 ## Start here
 
-- **[Financing sandbox](https://accrue-credit.vercel.app/sandbox)** · Try a refund, customer concentration and a slow month without a wallet.
-- **[Processor pilot](https://accrue-credit.vercel.app/verified)** · Separate capped ledger for test sales confirmed by an issuer. [Rules and operations](docs/PROCESSOR.md) · [Field trial and pitch](docs/FIELD-TRIAL.md).
-- **Open v2** · Existing payments, proofs and advances remain on their original contract. Ordinary demo receipts cannot qualify for the separate pilot.
+**[Try the guided demo](https://accrue-credit.vercel.app/judge)** · No wallet required. Compare Merchant and Public on the first payment. Click **Verify transaction** to inspect a real BSC testnet receipt. Steps 1–6 replay disclosed test figures. Step 7 runs a local calculation. Changing roles in the replay does not decrypt an onchain payment.
 
+- [Use a test wallet](https://accrue-credit.vercel.app/demo) on open v2. Its simulator produces actual testnet payments, which do not establish commercial revenue.
+- [Inspect the processor pilots](https://accrue-credit.vercel.app/verified). Both use synthetic orders and separate testnet contracts. Only the upgraded pilot enforces the encrypted repayment cap.
+- [Check the code](contracts/contracts/Accrue.sol) · [Verified sales rules](contracts/contracts/VerifiedAccrue.sol) · [Privacy matrix](docs/PRIVACY.md) · [Reproduce the tests](#local-checks)
 
-- **[Start the recorded walkthrough](https://accrue-credit.vercel.app/judge)** or open the [repayment planner](https://accrue-credit.vercel.app/planner). The [wallet demo](https://accrue-credit.vercel.app/demo) uses [open v2](https://testnet.bscscan.com/address/0x5ec478c8651697d3655ce57f2a548d8a959c788a).
-- **Historical v1** is [archived](web/lib/replay-v1.json). It permitted lenders to read changing debt. Open v2 and the processor pilots keep it merchant-only.
-- **Verified underwriting** now caps principal at the lower of the offer limit and the amount supported by projected repayments. With $500 of net receipts, 90 days, a 20% share and an 8% fee, projected collections are $300. The maximum advance is $277.777777 in six-decimal units or $277.77 in whole cents. Falling or diverted sales can still cause default.
-- **Release status** — [deployment checklist](docs/RELEASE.md) · [privacy matrix](docs/PRIVACY.md) · [submission drafts](docs/SUBMISSION.md). [Sourcify verification](https://sourcify.dev/server/v2/contract/97/0x5ec478c8651697d3655ce57f2a548d8a959c788a) matches creation and runtime bytecode.
+## Five questions about the design
+
+**Can a merchant manufacture sales?** A merchant can circulate test funds on open v2. The verified pilot requires an issuer to match a settled payment to a distinct order. The ledger subtracts refunds, excludes lender payments and checks trading days and buyer concentration. Wallets do not prove independent customers. An issuer still has to validate the underlying orders and investigate collusion. [Trust model and limits](docs/PROCESSOR.md)
+
+**Why use Zama instead of a private database?** A database operator could run a similar lending policy but would normally see the sales. Here, the contract applies public rules to encrypted values. It checks signed results against the stored encrypted handles. Observers can inspect the contract and outcomes without seeing the ledger amounts. The processor still knows the orders it confirms.
+
+**What if payments move elsewhere?** Only payments routed through Accrue automatically service the debt. A 20% share of $500 per month projects $300 over 90 days. With an 8% fee, that supports at most $277.77 in whole cents. The calculation assumes the same sales pace. Diversion, refunds or a slowdown can leave unpaid debt. [Try a slowdown](https://accrue-credit.vercel.app/sandbox)
+
+**What does this add to private payments?** A business can use its encrypted sales to qualify for financing. The contract also splits future payments under encryption. Publishing a $200 debt reduction at a known 20% rate would reveal a $1,000 sale before the final payment. V2 restricts the changing balance to the merchant. Public milestones, timestamps and wallet addresses still allow some inference.
+
+**Which results are real?** The [open v2 replay](https://accrue-credit.vercel.app/evidence) used test tokens on BSC testnet. Its $400 approval predates the verified pilot’s affordability rule. The simulator rejects that same amount under the new assumptions. The evidence below separates each deployment.
 
 ## What the contract computes
 
@@ -47,6 +55,7 @@ npm ci
 npm test
 npm run build:ts
 npm run lint:ts
+node --test scripts/provider.test.mjs scripts/pilot-journal.test.mjs
 cd ../web
 npm ci
 npm run abi
@@ -55,6 +64,8 @@ npm run typecheck
 npm run build
 npm run start
 ```
+
+Run `node scripts/check-pilot.mjs` from `contracts` to compare the public evidence with BSC testnet. No wallet is needed. [Production gaps](docs/MAINNET.md) · [Deployment checklist](docs/RELEASE.md) · [Pilot field validation](docs/FIELD-TRIAL.md) · [Submission materials](docs/SUBMISSION.md).
 
 Run the production browser tests with the server stopped. See [.github/workflows/checks.yml](.github/workflows/checks.yml) for the Chromium setup. Use the dedicated [release instructions](docs/RELEASE.md) for the testnet runner.
 

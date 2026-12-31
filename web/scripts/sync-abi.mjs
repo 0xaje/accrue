@@ -26,4 +26,11 @@ const second=optional(new URL('../../deployments/verified-second-day.json',impor
 const current=optional(new URL('../../deployments/affordability-bsc-testnet.json',import.meta.url));
 if(second && (!second.completed||!second.synthetic||second.chainId!==97||second.core!==verified?.core||second.ledger!==verified.ledger||second.collectedUSD!==54||second.principalUSD!==50))throw Error('Unexpected second-day evidence');
 if(current && (current.chainId!==97||current.token!==verified?.token||current.admin!==verified.admin||current.provider!==verified.provider||current.core===verified.core||current.ledger===verified.ledger))throw Error('Unexpected affordability deployment');
-writeFileSync(new URL('../lib/verified.json',import.meta.url),JSON.stringify({verified,run,second,current},null,2)+'\n');
+const first=optional(new URL('../../deployments/affordability-run.json',import.meta.url));
+if(!first?.completed || first.synthetic!==true || first.chainId!==97 ||
+   first.core!==current?.core || first.ledger!==current?.ledger)throw Error('Mismatched affordability evidence');
+// Only publish the public action and transaction reference from each mined step.
+const receipts=first.steps.filter(s=>s.hash).map(({action,hash})=>({action,hash}));
+if(receipts.length!==17 || new Set(receipts.map(s=>s.hash)).size!==17 ||
+   receipts.some(s=>!/^0x[0-9a-f]{64}$/.test(s.hash)))throw Error('Incomplete affordability receipts');
+writeFileSync(new URL('../lib/verified.json',import.meta.url),JSON.stringify({verified,run,second,current,receipts},null,2)+'\n');

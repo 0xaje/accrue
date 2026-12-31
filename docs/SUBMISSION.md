@@ -31,14 +31,14 @@ Each row lasts ten seconds. The video uses synthetic narration, actual screens a
 
 ## Draft X thread
 
-1. Ada needs working capital for flour. A lender wants proof of sales. Competitors would love her daily numbers too. We built Accrue for the BNB Privacy Hackathon to separate the decision from the ledger. @zama @BNBCHAIN
-2. Encrypted checkout payments update a private 30-day total. A merchant can publish a signed threshold answer or request financing. Public observers can see addresses, timing and decisions.
-3. On BSC testnet, Accrue v2 declined a $900 request against $500 in sales. It approved $400 after the cooldown. Two later sales paid the entire $432 due at 20% per checkout.
-4. Reviewing the first version taught us that a changing debt balance can reveal sales. Our v2 code keeps that balance merchant-only and makes auditor grants single snapshots. The lender was denied access to changing debt both before and after the first repayment.
-5. Two days on BSC testnet with a synthetic issuer. Day one failed the trading history check. Day two approved $50 and the lender collected $54. See the receipts at https://accrue-credit.vercel.app/verified
-6. Our new underwriting code also checks whether the repayment share can cover principal and fees at the historical sales pace. Try a slowdown with mock amounts at https://accrue-credit.vercel.app/sandbox. Code at https://github.com/0xaje/accrue
+1. Ada needs $400 for flour. Would you share every customer receipt just to prove your bakery qualifies? We built Accrue for the BNB Privacy Hackathon with @zama and @BNBCHAIN. Try it without a wallet at https://accrue-credit.vercel.app/judge
+2. Zama lets a contract check encrypted sales and split future payments. A public debt balance could reveal each sale by subtraction. Only the merchant can read that changing balance. Wallet addresses, timing, decisions and milestones can still reveal information.
+3. In our open v2 testnet replay, two sales repaid $432. Those were unusually large orders. At $500 in monthly sales, a 20% share would collect only $300 over 90 days. If sales go elsewhere, automatic repayments can stop.
+4. Our separate verified pilot matches settled receipts against a simulated processor’s records and subtracts returns. Two trading days and buyer limits help screen sales. We still rely on the issuer to check orders and investigate collusion.
+5. In the earlier two-day pilot, a $50 advance repaid $54. The upgraded contract also caps advances using projected repayments. Its first-day decline only tests the trading-day requirement. Separate testnet receipts are at https://accrue-credit.vercel.app/verified
+6. Try $400 and then $250 in the local simulation. Check the rules and test evidence at https://github.com/0xaje/accrue. All figures are test amounts. #ZamaDeveloperProgram
 
-Add the verified release, code and video URLs before publication.
+Before publication, refresh the status in post 5 and attach the approved video. This is an unpublished draft.
 
 ## Field validation
 

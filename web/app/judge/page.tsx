@@ -21,10 +21,10 @@ const steps = [
     caption: 'Ada asked for more than the offer allowed. No funds moved. This replay skips the ten-minute cooldown.',
     views: ['$900 → $0', 'Rejected', 'Rejected', 'Rejected', 'Rejected'] },
   { title: 'Working capital arrives', tx: 'public decision bit for loan #2',
-    caption: 'The earlier rules approved $400. With an 8% fee, Ada owes $432.',
+    caption: 'Open v2 approved $400. With an 8% fee, Ada owes $432. The separate verified pilot also checks whether projected repayments cover the fee and principal.',
     views: ['$400 received', 'Approved', '$400 funded', 'Approved', 'Approved'] },
   { title: 'A sale pays down debt', tx: 'customer A: pay encrypted $1,000',
-    caption: '20% goes to escrow. The lender verifies a milestone but cannot decrypt the changing debt. The auditor retains the earlier snapshot.',
+    caption: 'A $200 drop in debt at a 20% repayment rate would reveal a $1,000 sale. Only Ada can read her running debt. The lender sees a milestone.',
     views: ['$800 kept · $200 repaid', '$1,000 paid', '≥25% repaid', '$500 snapshot', null] },
   { title: 'Ada closes the loan', tx: 'lender claims repayment escrow',
     caption: 'A $1,160 sale paid the last $232 automatically. The contract verified zero debt and the lender collected escrow once. This run used test tokens.',
@@ -41,7 +41,7 @@ export default function JudgePage() {
   return <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
     <Eyebrow>Interactive demo · No wallet needed</Eyebrow>
     <H1 className="mt-3">How Ada financed her bakery</H1>
-    <p className="mt-3 max-w-2xl text-ink-2">Ada needs $400 for flour. Follow her recorded BSC testnet loan, then try a different amount. The role views use disclosed test figures to illustrate privacy.</p>
+    <p className="mt-3 max-w-2xl text-ink-2">Ada needs $400 for flour. Steps 1–6 replay a BSC testnet loan using disclosed figures. Switch roles to compare access. Step 7 simulates the separate verified pilot locally.</p>
     <div className={cx("mt-7 grid gap-5", !simulation && "md:grid-cols-[1fr_2fr]")}>
       <select aria-label="Demo step" value={index} onChange={e => setIndex(Number(e.target.value))}
         className={cx('focus-ring min-w-0 rounded-xl border border-line bg-card p-3', !simulation && 'md:hidden')}>

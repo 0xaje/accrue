@@ -85,11 +85,12 @@ export async function POST(req: Request) {
 
 async function simulate(req: Request) {
   if (LEGACY) return NextResponse.json({ error: 'The archived deployment is read-only.' }, { status: 409 });
-  const key = process.env.SIMULATOR_PRIVATE_KEY as Hex | undefined;
-  if (!key) return NextResponse.json({ error: 'The customer simulator is not configured on this deployment.' }, { status: 503 });
   const body = await req.json().catch(() => ({}));
   const merchant = body?.merchant as string;
-  if (!isAddress(merchant)) return NextResponse.json({ error: 'Invalid merchant address.' }, { status: 400 });
+  if (typeof merchant !== 'string' || !isAddress(merchant) || !Number.isSafeInteger(body.paymentCount) || body.paymentCount < 0)
+    return NextResponse.json({ error: 'Provide a merchant address and current payment count.' }, { status: 400 });
+  const key = process.env.SIMULATOR_PRIVATE_KEY as Hex | undefined;
+  if (!key) return NextResponse.json({ error: 'The customer simulator is not configured on this deployment.' }, { status: 503 });
 
   const version = await publicClient.readContract({address:ACCRUE,abi:accrueAbi,functionName:'VERSION'}).catch(()=>0n);
   if (version !== 2n) return NextResponse.json({error:'Simulator requires v2.'},{status:409});
@@ -115,7 +116,8 @@ async function simulate(req: Request) {
       const gas = await publicClient.getBalance({ address: c.account.address });
       if (gas < GAS_FLOOR) {
         const w = createWalletClient({ account: funder, chain: bscTestnet, transport: rpcTransport() });
-        await mined(await w.sendTransaction({ to: c.account.address, value: GAS_TOP_UP }));
+        const receipt = await mined(await w.sendTransaction({ to: c.account.address, value: GAS_TOP_UP }));
+        if (receipt.status !== 'success') throw new Error('Test gas top-up reverted');
       }
     }
 
@@ -153,6 +155,12 @@ async function simulate(req: Request) {
     const [{ encryptedValues, inputProof }] = await Promise.all([encrypted, ...jobs]);
     const handle = typeof encryptedValues[0] === 'string' ? encryptedValues[0] : toHex(encryptedValues[0] as unknown as Uint8Array);
     const proof = typeof inputProof === 'string' ? inputProof : toHex(inputProof as unknown as Uint8Array);
+    // A checkout can land while the simulator is funding or encrypting.
+    const latest = await publicClient.readContract({ address: ACCRUE, abi: accrueAbi, functionName: 'merchantInfo', args: [merchant] });
+    if (latest[3] !== info[3]) {
+      c.balance = undefined;
+      return NextResponse.json({ error: 'Payment history changed. Refresh before sending another test payment.' }, { status: 409 });
+    }
     const hash = await write(c.account, ACCRUE, accrueAbi, 'pay', [merchant, handle, proof]);
     c.balance = undefined; // re-read actual balance, including zero movement
     // The amount is deliberately not returned: the merchant unseals it like any other payment.

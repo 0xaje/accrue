@@ -16,12 +16,21 @@ try {
     await new Promise(r=>setTimeout(r,1000));
   }
   browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||undefined,headless:true});
+  // Reject invalid input before consulting the simulator key or chain.
+  for(const body of [null, {merchant:42}, {merchant:'0x1111111111111111111111111111111111111111',paymentCount:-1}]){
+    const response=await fetch(url+'/api/simulate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+    assert.equal(response.status,400);
+  }
   for(const width of [390,1366]){
     const page=await browser.newPage({viewport:{width,height:850}});
     const errors=[];
     page.on('pageerror',err=>errors.push(err.message));
-    await page.goto(url+'/judge',{waitUntil:'domcontentloaded',timeout:90000});
-    await page.getByRole('button',{name:'Connect',exact:true}).first().waitFor();
+    await page.goto(url,{waitUntil:'load',timeout:90000});
+    await page.getByText(/verified revenue pilot/).first().waitFor();
+    assert.equal(await page.locator('#launch a').count(),2);
+    await page.getByRole('link',{name:'Try interactive demo'}).click();
+    await page.waitForURL(url+'/judge');
+    assert.equal(await page.getByRole('button',{name:'Connect',exact:true}).count(),0);
     await page.getByRole('button',{name:'Public',exact:true}).click();
     await page.getByText('Amount sealed',{exact:false}).first().waitFor();
     for(let i=0;i<5;i++) await page.getByRole('button',{name:'Next step'}).click();
@@ -29,7 +38,14 @@ try {
     await page.getByRole('button',{name:'Lender',exact:true}).click();
     await page.getByText('$432 collected',{exact:true}).waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-    await page.getByRole('link',{name:'Test repayment fit'}).click();
+    await page.getByRole('button',{name:'Try a different amount',exact:true}).click();
+    await page.getByText('Declined',{exact:true}).waitFor();
+    await page.getByLabel('Requested advance').fill('250');
+    await page.getByText('Approved',{exact:true}).waitFor();
+    await page.getByLabel('Refund to buyer A').fill('150');
+    await page.getByText('Declined',{exact:true}).waitFor();
+    await page.getByRole('link',{name:'Explore all scenarios'}).click();
+    await page.getByRole('link',{name:'Plan repayment'}).click();
     await page.getByText('130 days',{exact:true}).first().waitFor();
     await page.locator('input[type=number]').first().fill('150');
     await page.getByText('Fits the simulated term').waitFor();
@@ -43,6 +59,8 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await page.getByRole('link',{name:'Processor pilot'}).click();
     await page.getByRole('heading',{name:'From checkout to eligible sales'}).waitFor();
+    await page.getByText(/Upgraded pilot receipts/).click();
+    assert.equal(await page.getByRole('link',{name:/^Pilot transaction /}).count(),17);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await page.getByText(/One-day test/).first().click();
     await page.getByText(/Single-day request declined/).first().waitFor();

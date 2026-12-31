@@ -8,7 +8,7 @@ import { Eyebrow, H2 } from '@/components/ui';
 const STEPS = [
   { icon: Store, title: 'Get paid', body: 'Share a payment link. In our verified revenue pilot, a simulated payment processor confirms each sale. Refunds reduce the total.' },
   { icon: Landmark, title: 'Check your limit', body: 'The pilot uses 30 days of verified sales to estimate how much you can repay on time, including the fee. That sets a cap on your advance.' },
-  { icon: Split, title: 'Repay automatically', body: 'An agreed percentage of each sale through Accrue goes toward repayment. Deductions stop once you’ve paid the advance and fee.' },
+  { icon: Split, title: 'Repay automatically', body: 'A share of each sale through Accrue repays the advance. If sales slow down or move elsewhere, you may still owe money on the due date.' },
 ];
 
 const MATRIX: { what: string; m: boolean; l: boolean | 'bit'; a: boolean | 'consent'; p: boolean | 'bit' }[] = [
