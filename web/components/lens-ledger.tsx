@@ -95,7 +95,7 @@ export function LensLedger() {
           </div>
         </div>
       </div>
-      <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-widest text-muted">Illustration with sample numbers — switch the lens. The live version is on the Public view.</p>
+      <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-widest text-muted">Sample payments · Switch roles to compare access.</p>
     </div>
   );
 }

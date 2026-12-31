@@ -1,3 +1,7 @@
+# Frontend simplification
+
+Reduced the public navigation to How it works, Demo and Launch App. The guided demo separates six recorded transactions from a local simulation. Merchant sections cover Overview, Payments and Financing. Lender sections cover Overview, Offers and Loans. The standalone planner, simulator, testnet walkthrough and evidence links remain available. No contracts, deployments or wallet permissions changed.
+
 # Verified financing work
 
 The [updated BSC testnet contracts](../deployments/affordability-bsc-testnet.json) enforce an encrypted repayment cap on the verified path. Open v2 is unchanged. The deployment used the original deployer and a separate test issuer. The [first-day run](../deployments/affordability-run.json) funded $250 in test liquidity, matched two receipts, recorded a return, checked access, rejected the one-day request and revoked permissions. This run alone cannot isolate the new cap.

@@ -4,6 +4,8 @@ import { Check, Copy, Plus, QrCode, Sparkles, Trash2, UserCheck } from 'lucide-r
 import { useEffect, useMemo, useState } from 'react';
 import { isAddress, type Address } from 'viem';
 
+import Planner from '@/components/planner';
+import { DeskSections } from '@/components/desk-sections';
 import { ConnectButton } from '@/components/connect-button';
 import { LoanCard } from '@/components/loan-card';
 import { PayQr } from '@/components/pay-qr';
@@ -29,7 +31,7 @@ export default function MerchantPage() {
     return (
       <Shell>
         <Card className="max-w-xl">
-          <H2>Connect the wallet your business is paid to.</H2>
+          <H2>Connect your business wallet</H2>
           <p className="mt-3 text-ink-2">Accrue runs on BSC testnet. You will need a little test BNB for gas — the dollars are free test tokens.</p>
           <div className="mt-6">
             <ConnectButton />
@@ -40,14 +42,14 @@ export default function MerchantPage() {
   }
   if (me.isLoading || !me.data) return <Shell><Empty>Reading your merchant record from BNB Chain…</Empty></Shell>;
   if (!me.data.registered) return <Shell><Register /></Shell>;
-  return <Desk />;
+  return <Desk key={tx.address} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <Eyebrow>Merchant desk</Eyebrow>
-      <H1 className="mt-3 mb-8">Get paid privately. Borrow on your own terms.</H1>
+      <H1 className="mt-3 mb-8">Get paid and borrow against sales.</H1>
       {children}
     </div>
   );
@@ -58,7 +60,7 @@ function Register() {
   const [name, setName] = useState('');
   return (
     <Card className="max-w-xl">
-      <H2>Open your desk</H2>
+      <H2>Register your business</H2>
       <p className="mt-2 text-ink-2">Your business name is public (customers need to know who they pay). Everything you earn is not.</p>
       <form
         className="mt-6 grid gap-4"
@@ -99,56 +101,63 @@ function Desk() {
         </div>
       </div>
 
-      <p className="mt-4 text-sm text-muted">Open v2 ledger · Includes simulator payments. These receipts do not establish verified commercial sales. <TextLink href="/sandbox">Explore verified underwriting</TextLink></p>
-      <div className="mt-8 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Card tone="sealed" className="relative overflow-hidden">
-          <div className="absolute -right-16 -top-16 size-56 rounded-full bg-gold/10 blur-2xl" aria-hidden />
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#9c9583]">Revenue at last update · last {WINDOW_DAYS} days</p>
-          <div className="mt-3 [&_.text-muted]:text-[#9c9583] [&_.text-ink-2]:text-[#e8e1cf] [&_.bg-card]:bg-white/5 [&_.border-line]:border-white/15 [&_button]:text-[#f5f0e2]">
-            <Sealed handle={me.rolling} size="lg" who="you and recipients of this snapshot" autoHint="Encrypted on-chain. Unsealing asks your wallet to sign a read permit — no gas." />
+      <DeskSections panels={{
+        Overview: <>
+          <p className="mb-5 text-sm text-muted">Testnet receipts include simulated payments. They do not verify commercial sales.</p>
+          <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+            <Card tone="sealed" className="relative overflow-hidden">
+              <div className="absolute -right-16 -top-16 size-56 rounded-full bg-gold/10 blur-2xl" aria-hidden />
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#9c9583]">Revenue at last update · last {WINDOW_DAYS} days</p>
+              <div className="mt-3 [&_.text-muted]:text-[#9c9583] [&_.text-ink-2]:text-[#e8e1cf] [&_.bg-card]:bg-white/5 [&_.border-line]:border-white/15 [&_button]:text-[#f5f0e2]">
+                <Sealed handle={me.rolling} size="lg" who="you and recipients of this snapshot" autoHint="Encrypted on-chain. Unsealing asks your wallet to sign a read permit — no gas." />
+              </div>
+              <div className="mt-6 grid grid-cols-2 gap-4 border-t border-white/10 pt-5 [&_.text-muted]:text-[#9c9583] [&_.text-ink-2]:text-[#e8e1cf] [&_.bg-card]:bg-white/5 [&_.border-line]:border-white/15 [&_button]:text-[#f5f0e2]">
+                <Sealed handle={me.lifetime} label="Lifetime revenue" size="sm" who="only you on v2" />
+                <RefreshWindow />
+              </div>
+            </Card>
+            <WalletSetup suggested={500} compact />
           </div>
-          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-white/10 pt-5 [&_.text-muted]:text-[#9c9583] [&_.text-ink-2]:text-[#e8e1cf] [&_.bg-card]:bg-white/5 [&_.border-line]:border-white/15 [&_button]:text-[#f5f0e2]">
-            <Sealed handle={me.lifetime} label="Lifetime revenue" size="sm" who="only you on v2" />
-            <RefreshWindow />
-          </div>
-        </Card>
-        <PayLink name={me.name} paymentCount={me.paymentCount} />
-      </div>
-
-      <section className="mt-12">
-        <PaymentHistory merchant={tx.address!} />
-      </section>
-
-      <section className="mt-12">
-        <H2>Working capital</H2>
-        {active ? (
-          <div className="mt-5">
-            <LoanCard loan={active} offer={offerById.get(active.offerId)} role="merchant" />
-          </div>
-        ) : (
-          <RequestAdvance payerCount={me.payerCount} lastApplicationAt={me.lastApplicationAt} />
-        )}
-      </section>
-
-      <section className="mt-12">
-        <RevenueProofs merchant={tx.address!} />
-      </section>
-
-      <div className="mt-12 grid gap-4 lg:grid-cols-2">
-        <Auditors auditors={me.auditors} />
-        <WalletSetup suggested={500} compact />
-      </div>
-
-      {history.length > 0 && (
-        <section className="mt-12">
-          <H2>Past advances</H2>
-          <div className="mt-5 grid gap-4">
-            {history.map((l) => (
-              <LoanCard key={l.id.toString()} loan={l} offer={offerById.get(l.offerId)} role="merchant" />
-            ))}
-          </div>
-        </section>
-      )}
+          <details className="mt-6 rounded-2xl border border-line p-5">
+            <summary className="cursor-pointer font-medium">Revenue proofs and auditor access</summary>
+            <div className="mt-5 grid gap-5">
+              <RevenueProofs merchant={tx.address!} />
+              <Auditors auditors={me.auditors} />
+              <TextLink href="/auditor">Open auditor view</TextLink>
+            </div>
+          </details>
+        </>,
+        Payments: <>
+          <PayLink name={me.name} paymentCount={me.paymentCount} />
+          <section className="mt-12">
+            <PaymentHistory merchant={tx.address!} />
+          </section>
+        </>,
+        Financing: <>
+          <H2>Working capital</H2>
+          <details className="my-5 rounded-2xl border border-line p-5">
+            <summary className="cursor-pointer font-medium">Estimate repayments</summary>
+            <Planner embedded />
+          </details>
+          {active ? (
+            <div className="mt-5">
+              <LoanCard loan={active} offer={offerById.get(active.offerId)} role="merchant" />
+            </div>
+          ) : (
+            <RequestAdvance payerCount={me.payerCount} lastApplicationAt={me.lastApplicationAt} />
+          )}
+          {history.length > 0 && (
+            <section className="mt-12">
+              <H2>Past advances</H2>
+              <div className="mt-5 grid gap-4">
+                {history.map((l) => (
+                  <LoanCard key={l.id.toString()} loan={l} offer={offerById.get(l.offerId)} role="merchant" />
+                ))}
+              </div>
+            </section>
+          )}
+        </>,
+      }} />
     </div>
   );
 }
@@ -298,9 +307,7 @@ function RequestAdvance({ payerCount, lastApplicationAt }: { payerCount: number;
             {wait > 0 ? `Cooldown ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, '0')}` : `Request from offer #${chosen?.id ?? ''}`}
           </Button>
         </form>
-        <p className="mt-3 text-xs text-muted">
-          Not sure how much? <TextLink href="/planner">Plan it first</TextLink> — the planner shows how fast it repays.
-        </p>
+
         <TxStatus phase={tx.phase} hash={tx.hash} error={tx.error} />
       </Card>
     </div>

@@ -1,3 +1,7 @@
+# Navigation and demo
+
+Keep the existing URLs. The public Demo link leads to the wallet-free replay at `/judge`. The last step uses the same local calculator as `/sandbox` and explains why the verified repayment rule differs from the recorded open v2 loan. The wallet walkthrough stays at `/demo`. Launch App leads to the business and lender choices on the homepage. Place technical checks in the footer and role-specific tools in their dashboards. Keep dashboard panels mounted to preserve unfinished forms.
+
 # Verified financing pilot
 
 - Preserve the v2 deployment and its ABI. The original compiler source is pinned at 821752f. The new internal extension hooks only apply to future builds.

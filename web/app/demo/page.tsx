@@ -58,18 +58,18 @@ export default function DemoPage() {
     },
     {
       title: 'Prove your revenue without showing it',
-      body: 'On your desk, create a proof for a landlord: “revenue ≥ $10”. The world sees yes or no, never the figure.',
+      body: 'In Overview, open Revenue proofs and auditor access. Prove that sales reached $10 without revealing the total.',
       done: (proofs.data ?? []).some((p) => p.revealed && p.result && p.threshold >= 10000000n),
       href: '/merchant',
     },
     {
       title: 'Request an advance',
-      body: 'Select Starter capital, request $5 and reveal the decision. A rejection or pending request leaves this step open.',
+      body: 'In Financing, select Starter capital, request $5 and reveal the decision. A rejection or pending request leaves this step open.',
       done: !!approved,
       progress: approved ? 'Tracking advance #'+approved.id : starter?.active ? 'Offer #' + starter.id + ' · availability depends on private liquidity' : 'No active Starter capital offer. Use the recorded replay.',
       href: '/merchant',
     },
-    {title:'Repay and settle',body:'Route later test sales through your checkout. Unseal the debt, then prove it is zero.',done:approved?.status === 'Repaid',href:'/merchant'},
+    {title:'Repay and settle',body:'Use your checkout link in Payments. In Financing, unseal the debt and prove it is zero.',done:approved?.status === 'Repaid',href:'/merchant'},
     {title:'Check the lender claim',body:'On v2 the lender submits the claim. Only the lender can verify actual delivery and retry any outstanding credit.',done:!!approved?.lenderClaimed,href:'/public'},
   ];
   const next = steps.findIndex((s) => !s.done);
@@ -89,9 +89,9 @@ export default function DemoPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-      <Link href="/judge" className="mb-3 block underline">Watch the loan replay without a wallet</Link>
-      <Eyebrow>Guided demo · seven steps</Eyebrow>
-      <H1 className="mt-3">Try the whole thing, start to finish.</H1>
+      <Link href="/judge" className="mb-3 block underline">Back to the interactive demo</Link>
+      <Eyebrow>BSC testnet · Wallet walkthrough</Eyebrow>
+      <H1 className="mt-3">Try a testnet loan</H1>
       <p className="mt-4 max-w-2xl text-lg text-ink-2">
         Seven steps on BNB Chain testnet. This browser tracks your latest Starter request. The last step requires the demo lender. You need a little test
         BNB for gas; the dollars are free.
@@ -155,7 +155,7 @@ export default function DemoPage() {
             <Card className="mt-6">
               <p className="font-display text-2xl">All seven steps recorded.</p>
               <p className="mt-2 text-ink-2">
-                The claim flag records processing. Only a lender receipt confirms delivery. open the <Link className="underline" href="/public">Public view</Link> and try to read your numbers
+                The claim flag records processing. Only a lender receipt confirms delivery. Open the <Link className="underline" href="/public">Public view</Link> and try to read your numbers
                 with another wallet, or run the <Link className="underline" href="/attack-lab">Attack lab</Link>.
               </p>
             </Card>

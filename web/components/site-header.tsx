@@ -11,16 +11,8 @@ import { Logo } from './logo';
 import { cx } from './ui';
 
 const NAV = [
-  { href: '/judge', label: 'Replay' },
-  { href: '/sandbox', label: 'Sandbox' },
-  { href: '/demo', label: 'Demo' },
-  { href: '/merchant', label: 'Merchant' },
-  { href: '/lender', label: 'Lender' },
-  { href: '/auditor', label: 'Auditor' },
-  { href: '/public', label: 'Public view' },
-  { href: '/attack-lab', label: 'Attack lab' },
-  { href: '/planner', label: 'Planner' },
-  { href: '/evidence', label: 'Evidence' },
+  { href: '/#how', label: 'How it works' },
+  { href: '/judge', label: 'Demo' },
 ];
 
 export function ThemeToggle() {
@@ -41,6 +33,7 @@ export function ThemeToggle() {
 
 export function SiteHeader() {
   const path = usePathname();
+  const showWallet = !['/', '/judge', '/sandbox', '/planner', '/evidence'].includes(path);
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
   return (
@@ -49,10 +42,10 @@ export function SiteHeader() {
         <Link href="/" className="focus-ring rounded-lg" aria-label="Accrue home">
           <Logo />
         </Link>
-        <span className="hidden rounded-full border border-gold/50 bg-gold-soft px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-gold-ink 2xl:inline">
+        <span className="hidden rounded-full border border-gold/50 bg-gold-soft px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-gold-ink lg:inline">
           BSC testnet
         </span>
-        <nav className="ml-4 hidden flex-1 items-center gap-1 2xl:flex" aria-label="Main">
+        <nav className="ml-auto hidden items-center gap-1 lg:flex" aria-label="Main">
           {NAV.map((n) => (
             <Link
               key={n.href}
@@ -66,23 +59,27 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        <div className="ml-auto flex lg:ml-0 items-center gap-1.5 sm:gap-2">
           <ThemeToggle />
-          <ActivityPanel />
-          <ConnectButton />
-          <button className="focus-ring rounded-full border border-line bg-card p-2 2xl:hidden" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
+          {showWallet && <><ActivityPanel /><ConnectButton /></>}
+          <Link href="/#launch" onClick={() => setOpen(false)}
+            className={cx('focus-ring whitespace-nowrap rounded-full bg-gold px-4 py-2 text-sm font-medium text-black', showWallet && 'hidden lg:block')}>
+            Launch App
+          </Link>
+          <button className="focus-ring rounded-full border border-line bg-card p-2 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
             {open ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
         </div>
       </div>
       {open && (
-        <nav className="border-t border-line bg-paper px-4 py-3 2xl:hidden" aria-label="Mobile">
+        <nav className="border-t border-line bg-paper px-4 py-3 lg:hidden" aria-label="Mobile">
           <div className="grid grid-cols-2 gap-1">
             {NAV.map((n) => (
-              <Link key={n.href} href={n.href} className={cx('rounded-lg px-3 py-2 text-sm', path?.startsWith(n.href) ? 'bg-ink text-paper' : 'hover:bg-paper-2')}>
+              <Link onClick={() => setOpen(false)} key={n.href} href={n.href} className={cx('rounded-lg px-3 py-2 text-sm', path?.startsWith(n.href) ? 'bg-ink text-paper' : 'hover:bg-paper-2')}>
                 {n.label}
               </Link>
             ))}
+            {showWallet && <Link className="rounded-lg px-3 py-2 text-sm" onClick={() => setOpen(false)} href="/#launch">Launch App</Link>}
           </div>
         </nav>
       )}

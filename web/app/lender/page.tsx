@@ -3,6 +3,7 @@
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
+import { DeskSections } from '@/components/desk-sections';
 import { ConnectButton } from '@/components/connect-button';
 import { LoanCard } from '@/components/loan-card';
 import { Sealed } from '@/components/sealed';
@@ -27,10 +28,9 @@ export default function LenderPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <Eyebrow>Lender desk{tx.address ? ` · ${short(tx.address)}` : ''}</Eyebrow>
-      <H1 className="mt-3">Finance sales without opening the books.</H1>
+      <H1 className="mt-3">{mounted && tx.address ? 'Your portfolio' : 'Fund business advances'}</H1>
       <p className="mt-4 max-w-2xl text-lg text-ink-2">
-        You set the rules in public. Accrue enforces them on encrypted revenue. You learn what you need — principal, decisions, milestones — and nothing
-        about the business’s books.
+        Set your terms and track repayments without seeing individual sales.
       </p>
 
       {!mounted ? null : !tx.address ? (
@@ -41,27 +41,27 @@ export default function LenderPage() {
           </div>
         </Card>
       ) : (
-        <>
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {(['Pending','Active','Repaid','Defaulted'] as const).map(status=><Card key={status}><Eyebrow>{status}</Eyebrow><p className="mt-1 font-display text-3xl">{loans.data && offers.data ? myLoans.filter(l=>l.status===status).length : '…'}</p></Card>)}
-          </div>
-          <p className="mt-3 text-sm text-muted">A processed claim can leave a balance to recover. Check your remaining payout under wallet setup.</p>
-          <div className="mt-10 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-            <CreateOffer />
-            <WalletSetup suggested={2000} compact />
-          </div>
-
-          <section className="mt-12">
-            <H2>Your offers</H2>
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
-              {mine.length === 0 && <Empty>No offers yet. Publish one above.</Empty>}
-              {mine.map((o) => (
-                <OfferCard key={o.id.toString()} offer={o} />
-              ))}
+        <DeskSections key={tx.address} panels={{
+          Overview: <>
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {(['Pending','Active','Repaid','Defaulted'] as const).map(status=><Card key={status}><Eyebrow>{status}</Eyebrow><p className="mt-1 font-display text-3xl">{loans.data && offers.data ? myLoans.filter(l=>l.status===status).length : '…'}</p></Card>)}
             </div>
-          </section>
-
-          <section className="mt-12">
+            <p className="mt-3 text-sm text-muted">A processed claim can leave a balance to recover. Check your remaining payout under wallet setup.</p>
+            <div className="mt-6"><WalletSetup suggested={2000} compact /></div>
+          </>,
+          Offers: <>
+            <CreateOffer />
+            <section className="mt-12">
+              <H2>Your offers</H2>
+              <div className="mt-5 grid gap-4 md:grid-cols-2">
+                {mine.length === 0 && <Empty>No offers yet. Publish one above.</Empty>}
+                {mine.map((o) => (
+                  <OfferCard key={o.id.toString()} offer={o} />
+                ))}
+              </div>
+            </section>
+          </>,
+          Loans: <>
             <H2>Advances on your offers</H2>
             <div className="mt-5 grid gap-4">
               {myLoans.length === 0 && <Empty>No merchant has drawn on your offers yet.</Empty>}
@@ -69,8 +69,8 @@ export default function LenderPage() {
                 <LoanCard key={l.id.toString()} loan={l} offer={offerById.get(l.offerId)} role="lender" />
               ))}
             </div>
-          </section>
-        </>
+          </>,
+        }} />
       )}
     </div>
   );

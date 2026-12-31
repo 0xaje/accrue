@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ACCRUE, addrUrl, TOKEN } from '@/lib/config';
 
 import { LogoMark } from './logo';
@@ -62,6 +63,13 @@ export function SiteFooter() {
           </ul>
         </div>
       </div>
+      <nav aria-label="Technical resources" className="mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-3 border-t border-line px-4 py-6 text-sm underline underline-offset-4 sm:px-6">
+        <Link href="/evidence">Loan evidence</Link>
+        <Link href="/verified">Verified sales pilot</Link>
+        <Link href="/attack-lab">Privacy tests</Link>
+        <Link href="/public">Public ledger</Link>
+        <a href="https://github.com/0xaje/accrue">GitHub</a>
+      </nav>
     </footer>
   );
 }
